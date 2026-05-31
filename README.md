@@ -26,12 +26,15 @@
 ## Быстрый старт (типовой цикл)
 
 ```text
-1. Экспорт из AX (проект или CUS)     →  XPO/
-2. Индекс (один раз на файл)          →  python indexXPO_cus/xpo_indexer_sqlite.py XPO/<file>.xpo
-3. Извлечение нужных объектов         →  /xpo-parse  или MCP get_element_code / parse_object_from_index
-4. Правки X++                         →  parserXPO/ или parserXPO_Private/
-5. Сборка для импорта в AOT           →  /xpo-roundtrip  →  XPO/<file>_WR.xpo
+1. CUS-экспорт (справочник слоя)      →  AOT_cus/PrivateProject_CUS_Layer_Export.xpo
+2. Индекс CUS (один раз / после обновления) →  /xpo-index-cus  (или python indexXPO_cus/xpo_indexer_sqlite.py)
+3. Проектный XPO из AX                →  XPO/SharedProject_<ProjectId>.xpo
+4. Извлечение объектов                →  /xpo-parse  или MCP get_element_code / parse_object_from_index
+5. Правки X++                         →  parserXPO/ или parserXPO_Private/
+6. Сборка для импорта в AOT           →  /xpo-roundtrip  →  XPO/<project>_WR.xpo
 ```
+
+**Два каталога XPO:** `AOT_cus/` — полный CUS для поиска и точечной выгрузки; `XPO/` — рабочие проектные экспорты для writer и импорта в AX.
 
 **Не редактируйте исходный `.xpo` вручную** — только `.xpp` в `parserXPO*`. Writer создаёт `_WR.xpo` рядом с исходником (cp1251, как у экспорта AX).
 
@@ -43,13 +46,18 @@
 
 ### 1. Индекс CUS-слоя
 
-Полный экспорт `PrivateProject_CUS_Layer_Export.xpo` не парсят целиком без нужды. Сначала индекс:
+Полный CUS в `AOT_cus/PrivateProject_CUS_Layer_Export.xpo` не парсят целиком без нужды. Сначала индекс:
 
 ```bash
-python indexXPO_cus/xpo_indexer_sqlite.py XPO/PrivateProject_CUS_Layer_Export.xpo
+# по умолчанию — AOT_cus/PrivateProject_CUS_Layer_Export.xpo
+python indexXPO_cus/xpo_indexer_sqlite.py
+
+# проверка актуальности индекса
+python indexXPO_cus/check_xpo_index_health.py
+# или slash-команда /xpo-index-check
 ```
 
-БД `indexXPO_cus/xpo_index.db`: элементы, методы, позиции в файле, FTS5-поиск по именам и содержимому.
+БД `indexXPO_cus/xpo_index.db`: элементы, методы, байтовые позиции в файле, FTS5-поиск. MCP-сервер и `parse_object_from_index` читают **тот же** CUS из `AOT_cus/`.
 
 ### 2. Точечное извлечение
 
@@ -72,14 +80,15 @@ python mcp_server/server.py
 |------------|----------|
 | `fulltext_search` | Найти строку/идентификатор по всему CUS |
 | `get_element_code` / `get_method_code` | Вытащить класс/таблицу/метод в `parserXPO` |
-| `search_labels_in_code` / `find_label_usage` | Расшифровка `@MIK…` / `@SYS…` через ALD |
+| `search_labels_in_code` / `find_label_usage` | Расшифровка `@MIK…` / `@GMS…` / `@KOR…` / `@SYS…` через ALD |
+| `replace_labels_in_parser` | Подставить расшифровки меток в `.xpp` (comments / inline) |
 | `integrate_search_results` | Пакетно материализовать результаты поиска |
 
 Документация: [`mcp_server/README.md`](mcp_server/README.md).
 
 ### 4. Исследование без правок кода
 
-Команда **`/ax-investigation`** (скилл `ax-investigation-pipeline`):
+Скилл **`ax-investigation-pipeline`** (в чате: «/ax-investigation» или «исследуй по investigation pipeline»):
 
 - разбор XPO + цепочки `extends`, метки ALD, родительские классы;
 - добор контекста через LightRAG и CUS MCP;
@@ -109,9 +118,9 @@ python mcp_server/server.py
 Структура объекта:
 
 ```text
-parserXPO/<ElementName>/
+parserXPO/<AOT-каталог>/<ElementName>/   # Tables, Classes, Forms, Jobs, …
 ├── properties.txt
-├── classDeclaration.xpp   # для классов
+├── classDeclaration.xpp                   # для классов
 └── <MethodName>.xpp
 ```
 
@@ -155,23 +164,26 @@ Writer проверяет структуру XPO: заголовок, `***Elemen
 
 | Тип | Примеры | Назначение |
 |-----|---------|------------|
-| **Commands** `/…` | `xpo-parse`, `xpo-write`, `xpo-roundtrip`, `xpo-index-cus`, `xpo-index-check`, `ax-phased-dev` | Одно действие одной командой |
-| **Skills** | `dynamics-ax-xpo-roundtrip`, `ax-phased-dev-pipeline`, `ax-investigation-pipeline`, `lightrag-chatops` | Правила пайплайна для агента |
+| **Commands** `/…` | `xpo-parse`, `xpo-write`, `xpo-roundtrip`, `xpo-index-cus`, `xpo-index-check`, `xpo-delete`, `ax-phased-dev` | Одно действие одной командой |
+| **Skills** | `dynamics-ax-xpo-roundtrip`, `ax-phased-dev-pipeline`, `ax-investigation-pipeline`, `lightrag-chatops`, `lightrag-research-loop`, `lightrag-ingestion-operator` | Правила пайплайна для агента |
 | **Agents** | `xpo-tools`, `xpp-review` | Узкие роли: только скрипты или только ревью |
 
 Рекомендуемый порядок для новой задачи:
 
 ```text
-/xpo-index-check  →  /ax-investigation (если неясна архитектура)
-→  /xpo-parse (нужные объекты)  →  правки .xpp  →  /xpo-roundtrip
+/xpo-index-check  →  investigation pipeline (если неясна архитектура)
+→  /xpo-parse (проектный XPO) или MCP (объекты из CUS)
+→  правки .xpp  →  /xpo-roundtrip (writer по XPO/SharedProject_….xpo)
 ```
 
 ---
 
 ## Сборка и импорт в Dynamics AX
 
-1. `python xpo_writer.py XPO/PrivateProject_CUS_Layer_Export.xpo`
-2. В AX: **Tools → Development tools → Import** → `PrivateProject_CUS_Layer_Export_WR.xpo`
+Writer работает с **проектным** XPO из `XPO/`, не с полным CUS в `AOT_cus/`:
+
+1. `python xpo_writer.py XPO/SharedProject_<ProjectId>.xpo`
+2. В AX: **Tools → Development tools → Import** → `SharedProject_<ProjectId>_WR.xpo`
 3. Проверить слой (CUS/USr), конфликты, **Compile** затронутых объектов
 4. Прогнать сценарий из постановки (форма, job, интеграционное сообщение)
 
@@ -187,8 +199,8 @@ DynamicsAX/
 ├── parserXPO_Private/         # Точечные выгрузки / разведка
 ├── XPO/                       # Экспорты из AX (cp1251)
 ├── AOT_cus/                   # CUS-экспорт, ALD-метки (*.ald)
-├── indexXPO_cus/              # SQLite-индекс (xpo_index.db)
-├── mcp_server/                # MCP для поиска и выгрузки
+├── indexXPO_cus/              # SQLite-индекс, check_xpo_index_health.py
+├── mcp_server/                # MCP для поиска и выгрузки (CUS → AOT_cus/)
 ├── Projects/                  # Постановки, XML, документация по задачам
 ├── .cursor/                   # commands, skills, agents, rules
 ├── xpo_parser.py              # XPO → parserXPO
@@ -207,7 +219,9 @@ DynamicsAX/
 |--------|------------|
 | `xpo_parser.py` | Парсинг XPO → `parserXPO/` (CLS, TAB, FRM, JOB и др.) |
 | `xpo_writer.py` | Обратная запись изменённых `.xpp` → `<stem>_WR.xpo` |
-| `indexXPO_cus/xpo_indexer_sqlite.py` | Построение/обновление FTS-индекса |
+| `indexXPO_cus/xpo_indexer_sqlite.py` | Построение/обновление FTS-индекса CUS |
+| `indexXPO_cus/check_xpo_index_health.py` | Health-check индекса перед MCP/поиском |
+| `xpo_delete.py` | Очистка каталогов `parserXPO/` и `XPO/` (`--yes`) |
 | `UtilsParserWriter/normalize_xpp_indent.py` | Нормализация отступов в `.xpp` |
 | `UtilsParserWriter/fix_mojibake.py` | Починка кодировки |
 | `context7/__main__.py` | Контекстная документация для LLM |
@@ -232,14 +246,15 @@ DynamicsAX/
 ## Зависимости
 
 ```bash
-poetry install
-# или
+# рекомендуется venv — см. SETUP.md
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+# MCP отдельно: pip install -r mcp_server/requirements.txt
 ```
 
 - Python **3.11+**
-- MCP, SQLite3 (встроенный)
-- Конфигурация: `pyproject.toml`, `requirements.txt`
+- MCP, SQLite3 (встроенный); MCP в Cursor — через `.cursor/mcp.json` и `venv`
+- Конфигурация: `pyproject.toml`, `requirements.txt`, [`SETUP.md`](SETUP.md)
 
 ---
 
