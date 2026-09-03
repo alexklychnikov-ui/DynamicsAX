@@ -1,0 +1,24 @@
+// a.klychn 03.09.2026 MIK_FIX_000002497_01
+void applyOpenOrderFilters(boolean _executeQuery)
+{
+    QueryBuildDataSource    qbdsLine;
+    QueryBuildDataSource    qbdsTable;
+    QueryBuildRange         qbr;
+    ;
+    qbdsLine  = salesLine_ds.query().dataSourceTable(tableNum(SalesLine));
+    qbdsTable = salesTable_ds.query().dataSourceTable(tableNum(SalesTable));
+
+    qbr = SysQuery::findOrCreateRange(qbdsLine, fieldNum(SalesLine, SalesStatus));
+    qbr.value(queryValue(OrderStatusValue.valueStr()));
+
+    qbr = SysQuery::findOrCreateRange(qbdsTable, fieldNum(SalesTable, SalesStatus));
+    qbr.value(queryValue(OrderStatusValue.valueStr()));
+
+    qbr = SysQuery::findOrCreateRange(qbdsLine, fieldNum(SalesLine, ReceiptDateConfirmed));
+    qbr.value(SysQuery::range(ReceiptDateConfirmedFrom.dateValue(), ReceiptDateConfirmedTo.dateValue()));
+
+    if (_executeQuery)
+    {
+        salesTable_ds.executeQuery();
+    }
+}

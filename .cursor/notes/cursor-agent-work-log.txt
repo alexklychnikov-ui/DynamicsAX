@@ -1,3 +1,101 @@
+2026-07-23 — Запрос: итоговый infolog create/update counts.
+Сделано: run.xpp — cntCreated/cntUpdated при Posted+isCreate; info Создано/обновлено.
+
+﻿2026-07-23 — Запрос: update при повторном SKUAnalog через findSKUAnalogFinish.
+Сделано: findExistingProductForUpdate (Posted.ItemId → InventTable::find; нет/битый → Create); processProductCard зовёт его вместо findInventTableByItemId_X5 (метод оставлен).
+2026-07-15 — Запрос: закрыть must-fix xpp-review (update + GTIN ItemId).
+Сделано: processProductCard — снова updateExistingProductCard через findInventTableByItemId_X5; custVendExternalItem_GTIN — сверка ItemId при findExternalGTIN, конфликт → @MIK15111.
+
+2026-07-15 — Запрос: createInventItemBarcode — setup по ЕИ/длине.
+Сделано: кг→Весовой; не кг и len<13→До13симв; иначе EAN13 (Unit из InventTableModule_UnitId / BOMUnitId).
+
+2026-07-15 — Запрос: auto-create CustVendExternalItem_GTIN.
+Сделано: custVendExternalItem_GTIN — find-or-create (Vend/PrimaryVendor, ItemId, GTIN); isPostRelationField + CustVendExternalItem_GTIN (после ItemId).
+
+2026-06-19 — Запрос: /xpo-delete.
+Сделано: parserXPO — 81 файл, 13 каталогов; XPO — 2 файла; итого 83 файла.
+
+2026-06-19 — Запрос: /xpo-parse; dev_latestFileInFolder — последний файл по дате изменения, не создания.
+Сделано: parse PrivateProject_DEV.xpo (7 объектов); GetCreationTime → GetLastWriteTime; WR PrivateProject_DEV_WR.xpo (1 метод).
+
+2026-06-18 — Запрос: dev_* методы формы — только element, не ctrl.LanguageTree; правило xpp-form-methods.
+Сделано: удалён ctrl.LanguageTree.dev_defaultFileNameFromSetup.xpp; очистка XPO; fix xpo_writer (form root METHODS); rule .cursor/rules/xpp-form-methods.mdc; WR.
+
+2026-06-18 — Запрос: SysImportDialog FileName из DEV_SysImportDialog (UserName/ServerId/NoYes); если нет записи — пусто.
+Сделано: dev_defaultFileNameFromSetup.xpp; run.xpp updateBox; WR.
+
+2026-06-18 — Запрос: новый XPO с полным SysContextMenu — перепарсить и verifyItem для DEV_ProjectUserStartUp.
+Сделано: удалён старый overlay; parse PrivateProject_DEV.xpo (SysContextMenu 13 методов); case в verifyItem; WR.
+
+2026-06-18 — Запрос: видимость DEV_ProjectUserStartUp только на Shared/Private project.
+Сделано: CUS-overlay SysContextMenu.verifyItem; WR PrivateProject_DEV_WR.xpo (1 метод); description.md.
+
+2026-06-18 — Запрос: описание DEV в Projects/DEV/Documentation/description.md по parserXPO.
+Сделано: заполнен description.md (состав AOT, DEV_ProjectUserStartUp, SysImportDialog openProjects/setProject, roundtrip, тесты).
+
+2026-06-18 — Запрос: commentmeta→DEV, напоминание X5SHP P1.
+Статус P1: п.4–6 ✅; п.7 initInventTableFromCategory сделан в др. чате (WR 5 методов) — код потерян после parse DEV; п.8 MPGroupId/MPGroupIdX5 ❌. Блокер: нет XPO/SharedProject_X5SHP_INT_000002501_01*.xpo в XPO/.
+
+2026-06-18 — Запрос: /xpo-parse.
+Сделано: parse XPO/PrivateProject_DEV.xpo → parserXPO (--force --no-input), 5 элементов обновлено.
+
+2026-06-18 — Запрос: DEV проект /dynamics-ax-xpo-roundtrip.
+Сделано: comment_rules + commentmeta прочитаны; index health OK; parse XPO/PrivateProject_DEV.xpo → parserXPO (5 элементов: DEV_ProjectUserStartUp, SysImportDialog, MenuItem_Action, SysContextMenu, Misc/DEV). WR не собирался. parserXPO сейчас только DEV (X5SHP объекты отсутствуют).
+
+2026-06-18 — Запрос: dimension groups Товары (не Товар) на ПБД.
+Сделано: #DefaultStorageDimensionGroupName / #DefaultTrackingDimensionGroupName = 'Товары' в classDeclaration.
+
+2026-06-18 — Запрос: initFromCategory(true) в create/update + максимум автозаполнения.
+Сделано: initInventTableFromCategory.xpp; вызов после createEcoResProductCategory в createNewProductCard/updateExistingProductCard; восстановлен #DefaultBatchNumGroupId('Партии').
+
+2026-06-18 — Запрос: /xpo-parse + BatchNumGroupId = константа «Партии».
+Сделано: parse SharedProject_X5SHP_INT_000002501_01.xpo → 16 объектов (CLS InventTableFromX5Batch 70 методов); #DefaultBatchNumGroupId('Партии') в classDeclaration; copyInventTableDefaultsFromModelGroup — прямое присвоение, эталонный item только для Import2WMS/ABCRevenue/DRP.
+
+2026-06-04 — Запрос: реализация плана автоматизации карточки X5 → DAX2012 (InventTableFromX5Batch).
+Промт: implement plan + xpp-review после каждой фазы.
+Сделано: createEcoResProduct/releaseProduct/processProductCard/updateInventTableFromBuffer/modules/purch/barcode/runPostRelationChecks; run.xpp isCheck/isCreate + ttsAbort; DopXPO EcoRes* справочно в parserXPO; xpp-review READY; WR 25 методов; todoList.md.
+
+2026-06-04 — Запрос: шаблон fieldIdSrc/accountNum в 28 relation-методах InventTableFromX5Batch.
+Промт: заменить `;` + checkValueX5 на объявления и fieldName2Id как в custVendExternalItem_GTIN.
+Сделано: 28 stub-методов обновлены; custVendExternalItem_GTIN без изменений.
+
+2026-06-04 — Запрос: InventTableFromX5Batch/run — без throw в цикле, Error по счётчикам, infolog → Info.
+Промт: не прерывать цикл по inventTableFromX5; fieldsFilled != fieldsWritten → Status=Error; infolog.copy в inventTableFromX5.Info с учётом setPrefix.
+Сделано: run.xpp — per-record fieldsFilledRecord/fieldsWrittenRecord; убраны throw; assign/relation пишут fieldsWritten только при успехе; infoCnt после setPrefix; finalize update Info+Status Error; batch totals аккумулируются.
+
+2026-06-04 — Запрос: /xpo-parse + анализ SV22574147 (57 марок не вычитались), решение для бизнеса.
+Промт: два списка missing marks, XML SV22574147, SharedProject_338_01, finish/errorAnaliz.
+Сделано: xpo-parse 338_01 DopXPO → 14 объектов в parserXPO; анализ XML (57 DropIdHonestSign, списки = полное покрытие 57 марок); подтверждена та же механика createMap+CaseSensitiveId+UniqueIdx + усиление после релиза 404; симуляция GTIN-prefix CSID → max 25/57; рекомендация repair job + hotfix WR.
+
+2026-06-04 — WR 338_04: исправлена ложная сборка (shutil.copy2). Base откатан к шаблону без hotfix, xpo_writer --force → 173 метода, WR 395451 bytes != base 394436.
+
+2026-06-09 10:15:00 — Запрос: выполнить план исправления ошибки «недопустимое имя физической таблицы».
+Промт: «выполняй план исправления».
+Сделано: initFromCaller — убран useExistingTempDBTable в else при пустом physical name, guard strLen(); getTotalNewValues — sum() с DS TmpInvoiceAddLine формы вместо rebind через caller; xpp-review OK (0 critical); WR: XPO/SharedProject_MIK_CR_000002449_01_WR.xpo (15 методов).
+
+2026-06-09 09:40:00 — Запрос: `/xpo-parse`.
+Промт: «/xpo-parse».
+Сделано: `python xpo_parser.py XPO/SharedProject_MIK_CR_000002449_01.xpo parserXPO --force --no-input` — 10 объектов: Tables/SalesParameters (62), Tables/PurchParameters (43), Tables/TmpInvoiceAddLine (4), Classes/CustVendInvoiceCorrection (43), Classes/CustVendInvoiceCorrection_Cust (16), Classes/CustVendInvoiceCorrection_Vend (21), Forms/CustParameters (106), Forms/VendParameters (100), Forms/CustVendInvoiceCorrectionDialog (34), Misc/MIK_CR_000002449_01 (0).
+
+2026-06-09 09:35:00 — Запрос: Проект MIK_CR_000002449_01 (/dynamics-ax-xpo-roundtrip).
+Промт: «Проект MIK_CR_000002449_01 /dynamics-ax-xpo-roundtrip».
+Сделано: чеклист скилла — прочитаны comment_rules.mdc и commentmeta.json (a.klychn, project=MIK_CR_000002449_01, дата в комментариях — 09.06.2026). Состояние: XPO/SharedProject_MIK_CR_000002449_01.xpo есть (855 KB, правки 01.06.2026 внутри — addedLineCount, useExistingTempDBTable, addLineButtonVisible); parserXPO пуст (0 .xpp); WR.xpo нет; Projects/…/finish.md актуален. Стоп — ждём /xpo-parse, новую правку или /xpo-write.
+
+2026-06-01 11:30:00 — Запрос: закрыть H1/H2/M1 по /xpp-review.
+Промт: «да» (на закрытие замечаний ревью).
+Сделано: H1 — блок ReturnItem в `addLineButtonVisible` (Cust/Vend) + `checkFailed` в `createCorrection` Cust; H2 — `addSalesLinesFromTmpInvoiceAddLine` возвращает `addedLineCount`, `createLinesOnlyInvoice=Yes` только при count>0, guard с join InventTable+Qty; M1 — `SalesCopying` Cust обёрнут в `if (countCorrect > 0)`; Vend guard — join InventTable+Qty; WR пересобран.
+
+2026-06-01 11:05:00 — Запрос: добавить описание изменений в finish.md.
+Промт: «добавь описание изменений в finish.md».
+Сделано: в `Projects/MIK_CR_000002449_01НовСтрокаВИсправ/Documentation/finish.md` добавлен раздел «Возврат с теста Cust (01.06.2026)» (симптом, причины, таблица правок, сборка WR, чеклист тестов); обновлены устаревшие пункты про initFromCaller и «что осталось».
+
+2026-06-01 10:55:00 — Запрос: `/xpo-parse` + баг Cust — добавленная строка (10013015) не попадает в исправленную накладную.
+Промт: «/xpo-parse … Доработка вернулась с теста … Проверь почему у нас в разноску не попадает добавленная строка».
+Сделано: выполнен parse `SharedProject_MIK_CR_000002449_01.xpo` (10 объектов). Диагностика: (1) `postInvoice` при `createLinesOnlyInvoice=No` игнорирует `_salesLineList` — новые SalesLine не разносятся; (2) guard в `createCorrection` читал пустой `tmpInvoiceAddLineLocal` вместо `tmpInvoiceAddLine`; (3) форма и caller могли работать с разными temp-таблицами. Исправлено: `initFromCaller` — bind `TmpInvoiceAddLine` к caller при первом открытии; `createCorrection` Cust — guard по `tmpInvoiceAddLine`, `parmCreateLinesOnlyInvoice(Yes)` при наличии добавленных строк; `addSalesLinesFromTmpInvoiceAddLine` — `order by RecId`, проверка RecId после `createLine()`; Vend guard — та же ошибка `tmpInvoiceAddLineLocal`. WR: `XPO/SharedProject_MIK_CR_000002449_01_WR.xpo`.
+
+Промт: «/dynamics-ax-xpo-roundtrip».
+Сделано: выполнен обязательный чеклист скилла — прочитаны `.cursor/rules/comment_rules.mdc` и `commentmeta.json`; зафиксированы текущие метаданные `developer=a.klychn`, `project=MIK_CR_000002449_01`; подтверждена готовность к правкам `parserXPO/**/*.xpp` строго по правилам `comment_rules` (формат `// + ... // - ...`, дата комментариев — текущая).
+
 2026-04-22 16:14:52 — Запрос: `@lightrag + @Projects/УКМ2АХ21integration.md/УКМ2АХ21integration.md`.
 Промт: «@lightrag + @Projects/УКМ2АХ21integration.md/УКМ2АХ21integration.md».
 Сделано: файл `Projects/УКМ2АХ21integration.md/УКМ2АХ21integration.md` загружен в LightRAG через `upsert_text_to_knowledge_base` с `source_id=Projects/УКМ2АХ21integration.md/УКМ2АХ21integration.md`, `replace_existing=true`; ответ MCP: `status_code=200`, `status=success`, `track_id=insert_20260422_081448_5805f411`.
@@ -282,3 +380,439 @@
 Сделано: checkVetisTransportSalesFillDocumentExclusive → checkVetisTransportSalesFillDocumentExcl; validateFieldValue fieldnum→fieldStr; previewMode return перенесён после `;` в addRequestDataLines/BeforeShipment; WR пересобран.
 
 Сделано: причина — в parserXPO лежала версия addPackingList из CUS/424 (guid/globalId/marks), xpo_writer --force подменил весь SOURCE; для 479 метод вне scope. Откат addPackingList.xpp к SharedProject_MRC_MERK_000002479_01.xpo (packingTypeGlobalId, qty, productMarks). Пересборка WR: addPackingList не в списке обновлений (19 методов), в WR снова старые имена атрибутов.
+
+2026-05-31 — Запрос: переработать README.md с упором на AX-разработку, ускорение анализа, рефакторинга и модификаций.
+Промт: «прочитай проект и сделай изменения в README.md с упором на использования возможностей разработки в среде Microsoft Dynamics AX и сокращением времени на анализ кода его рефакторинга и быстрой модификации».
+Сделано: README.md переструктурирован — value proposition для AX 2012, быстрый старт (индекс→parse→правки→WR), блоки «анализ» (индекс/MCP/investigation/LightRAG), «модификация» (comment_rules, ax-phased-dev), «рефакторинг» (normalize, xpp-review, writer); Cursor commands/skills/agents; импорт в AOT; убрана привязка к одному GTIN-проекту, актуальный project из commentmeta.json.
+
+2026-05-31 — Запрос: проверить README на соответствие последним изменениям в репо.
+Промт: «проверь текущий README.md соответствует последним изменениям (мог другой агент изменить)».
+Сделано: аудит README vs код — найдены расхождения (индекс указывал XPO/ вместо AOT_cus/, плоская структура parserXPO, пример writer на CUS, нет replace_labels_in_parser/check_xpo_index_health/xpo_delete, /ax-investigation без slash-файла, mockup от другого агента OK). README исправлен; develop.md всё ещё устарел (3 команды вместо 8).
+
+2026-06-04 — Запрос: проект X5SHP_INT_1_000002338_04 правка (/dynamics-ax-xpo-roundtrip).
+Промт: «Проект X5SHP_INT_1_000002338_04 правка /dynamics-ax-xpo-roundtrip».
+Сделано: прочитаны comment_rules.mdc и commentmeta.json (a.klychn, project=04). Проверка репо: XPO/ и parserXPO/ пусты (0 файлов); SharedProject_*000002338_04*.xpo в репо нет; в Projects есть только SharedProject_01.xpo + Documentation. По projectResult §2.9–2.11 код _04 уже описан как реализованный (28.04.2026), но артефакты после xpo_delete не восстановлены. Стоп до входного XPO и конкретной постановки правки.
+
+2026-06-04 — Запрос: /xpo-parse.
+Промт: «/xpo-parse».
+Сделано: `python xpo_parser.py "XPO\SharedProject_X5SHP_INT_1_000002338_04.xpo" parserXPO --force --no-input` — 6 элементов: Tables/MPSalesPurchMarkCodeTable (51), Tables/InventItemGTIN (13), Classes/XMLExcelReport_UTD503_XML (19), Classes/RabbitIntEngineImp_Infor (44), Classes/MPMarkingStatusUpdateSalesRunBase (19), Misc/X5SHP_INT_1_000002338_04 (PRN).
+
+2026-06-04 — Запрос: анализ потери 1/3 марок по 10047872 в SV21163760_04.xml; результат в errorAnaliz.md (код не трогать).
+Промт: контекст projectResult/TaskResults, правки _04 в parserXPO, проблема HS_MARK; этalon DopXPO вместо CUS; записать анализ в errorAnaliz.md.
+Сделано: разбор XML (3 уникальные марки 10047872), цепочка readerLinesHonest→saveMPCode, индексы UniqueIdx из DopXPO; гипотеза: createMap (`tmp.MPCode == MPCode`) + CaseSensitiveId→коллизия MPCode для марок 2/3; варианты A–D; файл `X5SHP_INT_1_000002338_04/Documentation/errorAnaliz.md`.
+
+2026-06-04 — Запрос: история MPImportCodeSensitiveTmp + оценка релиза 361/404/495; правка только errorAnaliz.md.
+Сделано: в errorAnaliz.md §4.2 — таблица не менялась с 20.02.2026 (_287_03), баг латентный; §8 — 361 нет, 495 нет, 404 косвенно (True API→MPCodeCaseSensitiveTable); §9 — пересмотренный вывод «триггер после релиза = 404, не createMap».
+
+2026-06-04 — Запрос: сравнить прод `SharedProject_HNS_HNS_000002404_01_relis.xpo` vs черновик `_01.xpo`; влияние на инцидент.
+Сделано: relis ~184 KB, черновик ~212 KB; на проде нет processMPTableSeparate/queryRun/writeInventBatchForDateEmission; ядро getAgrCode→createMap, CaseSensitiveId, screening, writeRecords — на проде; findOrCreate только в таблице tmp (_287), не в классе 404; errorAnaliz.md §8.2 + источники + §9 уточнены под _relis.
+
+2026-06-04 — Запрос: обновлён XPO/SharedProject_X5SHP_INT_1_000002338_04.xpo (+ MPImportCodeSensitiveTmp) → перезапись parserXPO.
+Сделано: `python xpo_parser.py ... parserXPO --force --no-input` — 7 объектов; Tables/MPImportCodeSensitiveTmp (4 метода).
+
+2026-06-04 — Запрос: правка кода + тест (бизнес, 2/3 марки 10047872).
+Сделано: createMap/createMap2 mpCode; readerLinesHonest полная MPCode + Set дубликатов; WR 3 метода; test_mark_codes_createMap.py PASS; errorAnaliz §5.
+
+2026-06-04 — Запрос: job с диалогом JourId RabbitQueue — дозапись марок в MPSalesPurchMarkCodeTable без hotfix createMap.
+Сделано: класс parserXPO/Classes/MPRepairMissingSalesMarksRabbitRunBase (RunBase, парсинг DropIdHonestSign из queue.Message, полный MPCode, проверки, insert).
+
+2026-06-04 — Запрос: расширить auto_add в xpo_writer под MPRepair*.
+Сделано: _AUTO_ADD_SHARED_CLS_PREFIXES (VetisRequest, MPRepair); шаблон MPRepair → MPMarkingStatusUpdateSalesRunBase; якоря BEGINNODE mp_anchors; --no-input добавляет CLS без prompt.
+
+2026-06-04 — Запрос: finish.md — зафиксировать итог _04/hotfix для будущего контекста.
+Сделано: Documentation/finish.md (инцидент, корень, hotfix, repair job, тест, стенд, xpo-delete/восстановление, порядок выкладки).
+
+2026-06-05 — Запрос: job InventTableFromX5CreateTable — AOT-таблица InventTableFromX5 из InventTableFromX5Setup.xlsx (B/C/D/E, EDT с аналога).
+Сделано: parserXPO/Jobs/InventTableFromX5CreateTable — проверка существования, TreeNode+AOT, DictField, sync.
+
+2026-06-05 — Запрос: job InventTableFromX5SetupFill из Excel Поля ФК Малышев.xlsx.
+Сделано: parserXPO/Jobs/InventTableFromX5SetupFill — SysExcel, колонки A,C,G,H,I,J → Id, FieldLabel, TableName, TablefieldName, FeldName, IsRelationCheck; delete_from + insert.
+
+2026-06-05 — Запрос: /xpo-parse.
+Сделано: `python xpo_parser.py XPO\SharedProject_X5SHP_INT_000002501_01.xpo parserXPO --force --no-input` → Tables/InventTableFromX5Setup, Misc/X5SHP_INT_000002501_01 (только properties.txt, 0 методов).
+
+2026-06-04 — Запрос: ошибка compile CreateTableTestAOT Err:11 + сохранить job в parserXPO.
+Сделано: fix `new SysDictTable(tableName)` → `SysDictTable::newTableName`; `appl.dbSynchronize(tableId)`; файлы parserXPO/Jobs/CreateTableTestAOT/.
+
+2026-06-04 — Запрос: проект X5SHP_INT_000002501_01 (/dynamics-ax-xpo-roundtrip).
+Промт: «Проект X5SHP_INT_000002501_01 /dynamics-ax-xpo-roundtrip».
+Сделано: прочитаны comment_rules.mdc и commentmeta.json (a.klychn, project=X5SHP_INT_000002501_01, дата в комментариях — 04.06.2026). Индекс CUS OK (12370 elements). В index: 0 по 2501/X5SHP. XPO/ пуст, parserXPO/ пуст, Projects/*2501* нет. Стоп — нужен входной SharedProject .xpo и постановка правки.
+
+2026-06-09 — WR 338_04 import fail: откат xpo_writer (MPRepair auto-add), fix empty_prefix + WR→cp1251/CRLF/no BOM, U+2192→->; пересборка 3 метода.
+
+2026-06-11 — Запрос: X5SHP_INT_1_000002338_04 hotfix /dynamics-ax-xpo-roundtrip /xpo-parse.
+Сделано: comment_rules + commentmeta (a.klychn, project=338_04). `python xpo_parser.py XPO\SharedProject_X5SHP_INT_1_000002338_04.xpo parserXPO --force --no-input` → 8 элементов: MPImportCodeSensitiveTmp (4), MPSalesPurchMarkCodeTable (53), InventItemGTIN (13), XMLExcelReport_UTD503_XML (19), RabbitIntEngineImp_Infor (44), MPMarkingStatusUpdateSalesRunBase (19), MPRepairMissingSalesMarksRabbitRunBase (21), Misc PRN.
+
+2026-06-11 — Запрос: SU99495837 — 12/57 марок, глубокий анализ + тест + fix.
+Сделано: test_mark_codes_su99495837.py (57 блоков, saved=last 12 blocks 46-57, byte offset 30923); readerLinesHonest → getElementsByTagName(#DropIdHonestSign) + warning count mismatch; validateWrite → полный UniqueIdx (ItemId+GTINFromInfor+MPCode); createMap/full MPCode hotfix уже в parserXPO.
+
+2026-06-11 — Запрос: MPCheckMissingSalesMarksRabbitRunBase по образцу MPRepair (JourId → список missing, createMap/createMap2/readerLinesHonest/saveMPCode, счётчик марок в XML).
+Сделано: parserXPO/Classes/MPCheckMissingSalesMarksRabbitRunBase (22 файла), checkQueueJournal + infolog по этапам цепочки.
+
+2026-06-11 — /xpo-write: `python xpo_writer.py XPO\SharedProject_X5SHP_INT_1_000002338_04.xpo parserXPO --force --no-input` → SharedProject_X5SHP_INT_1_000002338_04_WR.xpo, обновлено 2 метода (readerLinesHonest, validateWrite). MPCheckMissingSalesMarksRabbitRunBase — не в base XPO, no-input пропустил добавление CLS.
+
+2026-06-11 — Запрос: добавить MPCheck в WR + обновить errorAnaliz.md §11 SU99495837.
+Сделано: xpo_writer._AUTO_ADD_CLS_TEMPLATE (MPCheck → шаблон MPRepair); WR пересобран — +1 CLS MPCheckMissingSalesMarksRabbitRunBase, 422605 bytes; errorAnaliz.md §11 (57→12, last blocks 46-57, hotfix 11.06, check/repair классы).
+
+2026-07-14 — Запрос: обновить projectResult.md всеми последними изменениями.
+Сделано: §2.12 hotfix _04 марки SU99495837; §2.13 _05 Фикс 3 (UTD_XML addDopSvetTov502, getGTIN, createGTIN); дата 14.07.2026, статус/лог.
+
+2026-06-15 — Запрос: 4 ошибки компиляции InventTableFromX5Batch (findByItemBarCode, findByItemId×2, createGTIN type).
+Промт: подобрать методы или создать в таблицах из PrivateProject_EcoResProduct.xpo, распарсить в parserXPO.
+Сделано: распарсены InventItemGTIN+InventItemBarcode из DopXPO; добавлены findByItemBarCode, findByItemId (PurchSetup/GroupItem/ModelGroupItem); inject 5 DBT в base XPO; batch: findBarcodeSimple, inline select, createGTIN→container conPeek; WR SharedProject_X5SHP_INT_000002501_01_WR.xpo (6 методов).
+
+2026-06-15 — Запрос: SBR поля из InventTableFromX5 → SBR_OnlineStoreProductProperties.
+Сделано: writeSBR_OnlineStoreProductProperties + 5 sBR_* методов; флаг sbrOnlineStoreSynced; insert/update по ItemId; WR +8 методов.
+
+2026-06-04 — Запрос: P2 (RetailPrice, derived assortment, Vetis/UKM) — не трогаем на этом этапе.
+Сделано: initInventTable.md §7 P2 — явно вне scope.
+
+2026-06-19 — finish.md: полный контекст MIK_CR_000002517_01 (фазы 1-2, map, repair, roundtrip).
+
+2026-06-19 — Промт: xpp-review fixes (validate + atomic repair).
+Сделано: validate.xpp — убраны неиспользуемые fileExt/filePath/fileNameS; repairSingleReserveTask — один ttsBegin/try/ttsCommit/catch ttsAbort; убраны вложенные tts из unreserveDonorInventTrans, reserveTargetBatch, reserveTargetFromPhysical.
+
+2026-06-19 — Промт: итог run «Обработано N документов, исправлено M» + /xpo-write.
+Сделано: cntDocuments/cntRepaired в run.xpp; repairReserveTasks → int; WR SharedProject_MIK_CR_000002517_01_WR.xpo, 10 методов.
+
+2026-06-19 — Промт: cntDocuments только с искомой ошибкой + /xpo-write.
+Сделано: processRabbitErrorLog → boolean; WR 11 методов.
+
+2026-06-19 — Промт: finish.md + /xpo-delete.
+Сделано: finish.md актуализирован (physical-first, multi-batch, atomic tts, счётчики, SharedProject paths); xpo_delete: parserXPO 28 файлов/6 каталогов, XPO 2 файла.
+
+2026-06-19 — Промт: reprocess SU99496230 не помогает; физрезерв не синхронизируется с InventSum — смотреть _Jobs.xpo.
+Сделано: donor/target unreserve через InventUpd_Reservation::newInventDim(inventTrans.inventMovement(), inventTrans.inventDim(), qty, false) + InventDimParm::setAllInventDim + parmAllowAutoReserveDim(false) как UnreserveInventBatch/SymUnreserveTransfer; clearSalesLineReserve по строкам ReservPhysical; финальный резерв reserveSalesLineBatches с inventDimParm; collectDonorQtyPass передаёт InventTrans; WR пересобран.
+
+2026-06-19 — Промт: движок пишет в Infolog только первую ошибку @MIK13828 — repair чинит одну строку за раз; чинить все строки заказа по XML.
+Сделано: hasReserveTransferError + getSalesIdFromErrorLog; collectAllSalesLineReserveShortages — все SalesLine заказа с партиями в XML; processRabbitErrorLog больше не парсит одну строку; убран gate qtyShortage из collectPackedReserveBatchesFromXml; WR пересобран.
+
+2026-07-09 — Промт: аналитик — не останавливать на ошибке партии; Locked в отборе; галки «только перемещения»/«только продажи».
+Сделано: repairSalesLineReserve warning+continue по партиям, partial reserve batchQtyMapOk; try/catch на очередь в run; collectDonorQtyForRepair; Locked==No; dialog pack v3; WR пересобран.
+
+2026-07-09 — Промт: /xpp-review чини.
+Сделано: двухфазный repair (simulate donors → одна TTS); allocateDrop по batchQtyMapOk; validate флагов; processRabbitErrorLog return false без salesId; ReservOrdered в check; unpack v1; run счётчики; WR пересобран.
+
+2026-07-14 — Промт: в сообщениях с InventTransId добавить InventTransOrigin.ReferenceId.
+Сделано: хелпер getInventTransOriginReferenceId; обновлены strFmt в addReserveRepairTask, clearSalesLineReserve, unreserveDonorInventTrans, reserveTarget*, repairSalesLineReserve, repairSingleReserveTask.
+
+2026-07-06 — Промт: @lightrag + finish.md — добавить в БЗ, пометить проект «Интеграция с Фабрикой кухней».
+Сделано: upsert_text_to_knowledge_base (source_id: Projects/MIK_INT_000002316_01ФК/Documentation/finish.md, track_id: insert_20260706_091524_82d602a3); в текст добавлен заголовок проекта MIK_INT_000002316_01ФК.
+
+2026-07-06 — Промт: дополнить ЮрьевП.md конкретикой по проектам MIK_INT_000002316_01ФК и X5SHP_INT_000002501_01 из LightRAG.
+Сделано: в разделы 1, 3 (2 SBI-блока), 4 добавлены названия проектов, технические детали и управленческий вклад.
+
+2026-07-07 15:11 UTC+8 — Промт: устранить конфликт upsert_text_to_knowledge_base по basename finish.md; сделать идемпотентность по source_id, миграцию и тесты.
+Сделано: воспроизведён 409 через MCP (`source_id=Projects/A/Documentation/finish.md`, detail: "Document storage already contains 'finish.md'"); подтверждено, что в `list_documents` используется `file_path=finish.md`; подготовлен серверный фикс (upsert по source_id, консистентный delete+insert, миграция индексов/данных, тест-кейсы).
+
+2026-07-07 15:39 UTC+8 — Промт: применить фикс на VPS по SSH.
+Сделано: получен доступ по ключу; патч `lightrag_mcp_server.py` с нормализацией `source_id`, стабильным `file_source=srcid-<sha1>.<ext>`, дедупом удаления по `source_id` и `status` в `delete_results` применён и сохранён на `45.144.28.49` и `193.168.196.12`; подготовлен локальный временный файл `_tmp_lightrag_mcp_server.py` для повторного деплоя/сверки.
+
+2026-07-08 13:58 UTC+8 — Промт: собрать MS Learn URL под AX 2012 dev и занести в LightRAG для нестандартных ситуаций.
+Сделано: создан `Projects/Documentation/ms-learn-ax2012-dev-reference.md` (~45 URL, 7 разделов + карта симптом→URL); upsert в LightRAG `source_id=Projects/Documentation/ms-learn-ax2012-dev-reference.md`, track_id=insert_20260708_055755_46204496; индексация подтверждена (entities: CIL, CLR, Batch, SysOperation, Transaction Integrity).
+
+2026-07-22 — Промт: аналитик — проход 2 снимать весь объём крупной проводки (как проход 1), не частичный.
+Сделано: оценка рисков (over-unreserve); collectDonorQtyPass pass1/pass2 = qtyLine целиком, break при qtyRemain<=0; algoritm.md обновлён.
+
+2026-07-22 — Промт: чинить сортировку «крупные первыми» + логировать overage; xpo-write.
+Сделано: order by Qty asc (отриц. Qty → |Qty| desc); info «Снято с избытком»; WR пересобран.
+
+2026-07-23 11:06 UTC+8 � �����: MIK_CR_000002541_01 /dynamics-ax-xpo-roundtrip /xpo-delete
+�������: ��������� comment_rules.mdc + commentmeta.json (project=MIK_CR_000002541_01, developer=a.klychn); xpo_delete.py --yes � ������� ������ 44, ��������� 6 (parserXPO+XPO �������). ����� ������� � Projects/ � ������� � LightRAG �� CR ���� ���.
+
+2026-07-23 11:07 UTC+8 � �����: /xpo-parse
+�������: xpo_parser.py XPO\SharedProject_MIK_CR_000002541_01.xpo --force --no-input > Forms/EcoResProductCreate (122), Tables/InventTable (381), Misc/MIK_CR_000002541_01 (0).
+
+2026-07-23 11:15 UTC+8 � �����: ��������� ItemIdentification_VetisTNVEDCode/OKPD2Code � InventTable ��� �������� (��� NameAlias).
+�������: NameAlias ��� ����� EcoResProductReleaseManager (SYS); ��� ��������� ����� � createData2Controls>writeMoreFields. �������� ������� VetisTNVEDCode/OKPD2Code � createData2Controls.xpp (���� MIK).
+
+2026-07-23 11:26 UTC+8 � �����: /xpp-review; critical ����; /xpo-write
+�������: xpp-review PASS, critical=0 (medium: EDT OKPD2 � ���� ��� ������; �������� isMatch OKPD2 � validateFieldValue � �� �������). xpo_writer > XPO\SharedProject_MIK_CR_000002541_01_WR.xpo, ��������� �������: 2 (createData2Controls + lookupItem).
+
+2026-07-23 11:33 UTC+8 � �����: /xpo-delete
+�������: xpo_delete.py --yes � ������� parserXPO � XPO.
+
+2026-07-28 11:01 UTC+8 | ������: /xpo-delete
+�������: xpo_delete.py --yes � parserXPO: 142 ����� + 25 ���������; XPO: 2 �����; ����� 144 �����, 25 ���������.
+
+
+2026-07-28 11:46:40 — Search IOIsExportedSend / IOSystemType Infor
+Prompt: find field IOIsExportedSend on InventTransferTable enum/values (Exported/Выгружено) and IOSystemType for Infor/WMS.
+Done: from AOT_cus+indexXPO_cus: field EnumType=IOExportedExternal; Exported=@KOR4903 Выгружено; Infor=IOSystemType::WMS (@MIK753 WMS Infor).
+2026-07-28 18:39 — Запрос: бизнесовый псевдокод отбора номенклатуры в Infor в algoritmExportItem2Infor.md
+Сделано: описан алгоритм validateXmlCreate (Import2WMS, ЕИ, наименование, конвертации, Retail-категория); файл parserXPO_Private/algoritmExportItem2Infor.md.
+
+2026-07-28 18:43 — Запрос: /md2docx algoritmExportItem2Infor.md
+Сделано: создан parserXPO_Private/algoritmExportItem2Infor.docx.
+
+
+2026-07-29 11:54 UTC+8 � �����: /xpo-parse
+�������: xpo_parser.py SharedProject_MIK_CR_000002541_01.xpo --force --no-input.
+
+2026-07-29 11:56 UTC+8 � �����: OKPD2 10.39.17.190 ������ �� isMatch � validateFieldValue � ���������
+�������: �������� if (isMatch) > if (!isMatch) � InventTable.validateFieldValue (������ ##.##.##.###).
+
+2026-07-29 13:56 UTC+8 � �����: /xpo-delete
+�������: xpo_delete.py --yes � ������� parserXPO � XPO.
+
+2026-07-29 13:56 UTC+8 � �����: /xpo-parse
+�������: SharedProject_MIK_CR_000002541_01.xpo > EcoResProductCreate(122), MPFEACCInventTable(13), InventTable(381).
+
+2026-07-29 14:07 UTC+8 � �����: VetisTNVEDCode/OKPD2 ����� �� MPFEACCInventTable.FEACCId/OKPD2Code ������ createData2Controls
+�������: writeMPFEACCInventTable � ����� insert ����� FEACC firstOnly > InventTable.VetisTNVEDCode=FEACCId, OKPD2Code=OKPD2Code + validateWrite/update; findByProduct(..., true).
+
+2026-07-29 14:11 UTC+8 � �����: ������ OKPD2 ��� ����� ����� (textChange)
+�������: InventTable::formatOKPD2Code; df.MPFEACCInventTable.OKPD2Code.textChange; MPFEACCInventTable.modifiedField + InventTable.modifiedFieldValue; DATAFIELD OKPD2Code � XPO �����.
+
+2026-07-29 14:12 UTC+8 � �����: ������ WR
+�������: xpo_writer.py SharedProject_MIK_CR_000002541_01.xpo --no-input.
+
+2026-07-29 14:12 UTC+8 � �����: ������ WR (--force)
+�������: XPO\SharedProject_MIK_CR_000002541_01_WR.xpo, �������: 5 (formatOKPD2Code, lookupItem, modifiedFieldValue, modifiedField, writeMPFEACCInventTable); textChange ��� ��� � �������� XPO.
+
+2026-07-30 09:29 UTC+8 � �����: /xpo-delete
+�������: xpo_delete.py --yes � ������� parserXPO � XPO.
+
+2026-07-30 09:39:57 UTC+8 — Промпт: Проверь режим только проверка — он должен точно отражать в инфологе алгоритм действий при включенном режиме исправления
+Сделано: check-only гоняет repairReserveTasks (dry-run); Infolog с префиксом «Проверка:» зеркалит снятие доноров/избыток/clear/reserve; claimedAvailByBatch в проверке; фильтр isDonorBatchAllowed в repair; убран наивный лог «не хватает» из addReserveRepairTask; algoritm.md §режим проверки; xpo-write + md2docx.
+
+
+2026-07-30 09:43 UTC+8 — Промпт: xpp-review SalesInforOrderPackedRereserved (check vs repair parity)
+Сделано: ревью dry-run/Infolog/claimedAvail/фильтры; вердикт — замечания (не блокеры); риски: двойной лог «избыток» в repair simulate, финальный итог run в check, partial mapOk после clear.
+
+2026-07-30 09:45:24 UTC+8 — Промпт: /xpp-review
+Сделано: ревью SalesInforOrderPackedRereserved (check-only parity). Вердикт: замечания, блокеров нет. Рекомендации: не логировать overage на repair-simulate; развести итог run() в check; опционально all-or-nothing при partial batchQtyMapOk.
+
+
+2026-07-30 09:46:24 UTC+8 — Промпт: lf (да, починить замечания 1–2 ревью)
+Сделано: collectDonorQtyPass — overage не логируется на repair-simulate; run — отдельный итог для check; xpo-write.
+
+
+2026-07-30 16:59:57 UTC+8 — Промпт: аналитик прислал кейс по ошибке «После резерва на строке меньше XML» и критическому завершению
+Сделано: reserveSalesLineBatches переведён на поштучный reserveTargetBatch по партиям; ожидаемые сбои repair переведены с critical error на warning + rollback строки + продолжение обработки; xpo-write.
+
+
+2026-07-30 17:52:02 UTC+8 — Промпт: аналитик уточнил кейс по AAAUUUS872 / «невозможно перенести резерв ... есть только 0»
+Сделано: transfer-доноры в collectDonorQtyPass ограничены складом целевой продажи (InventLocationId), чтобы не снимать резерв в чужом складе и не получать ложный успех с последующим провалом post-check; xpo-write.
+
+
+2026-07-30 18:38:03 UTC+8 — Промпт: /xpp-review
+Сделано: ревью после фикса -qty/bulk. Вердикт: замечания, блокеров на пути Исправление+Mercury нет. P1: claimedAvail до commit; clear всей строки при partial/Mercury; repairSingleReserveTask+considerReserved absolute. Симптом ложного «Зарезервировано» на repair-пути закрыт.
+
+
+2026-07-30 18:39:27 UTC+8 — Промпт: lf (починить P1 ревью)
+Сделано: claimedAvail только после ttsCommit; all-or-nothing по разрешённым партиям; clearSalesLineReserve(_, mapOk) не трогает чужие партии (Меркурий); reserveTargetBatch map=absolute before+delta; repairSingleReserveTask учитывает return и abort при недоборе; algoritm.md + md2docx; xpo-write.
+
+
+2026-07-30 19:01:59 UTC+8 — Промпт: AAAUUEO704 — доноры есть, факт 0 после снятия
+Сделано: reserveTargetFromPhysical — movement.inventdim(batch) + absolute map; reserveSalesLineBatchQty physical→batch; reserveSalesLineBatches по партиям; sales-доноры inventDim=InventLocationId цели; xpo-write.
+
+
+2026-07-30 19:18:24 UTC+8 — Промпт: полный анализ, всё по-прежнему, доноры есть
+Сделано: найден корень fact=0 — target reserve выполнялся в одной TTS со снятием доноров и запрещал auto reserve dimensions. Исправлено: repairSalesLineReserve разделён на TTS снятия и TTS постановки; reserveTargetBatch/reserveTargetFromPhysical переведены на newInventDim с parmAllowAutoReserveDim(true), без specifiedBatches/setAllInventDim; algoritm.md/docx обновлены; xpo-write.
+
+
+2026-07-30 19:21:28 UTC+8 — Промпт: полный анализ, финальное ревью и риск ItemId
+Сделано: после xpp-review добавлен явный ItemId-фильтр для transfer-доноров с корректными скобками по StatusIssue; algoritm.md/docx обновлены; финальный xpo-write.
+
+
+2026-07-30 19:36:52 UTC+8 — Промпт: AAAUVDM883 — предыдущая партия прошла, новая XML 6 факт 0, доноры есть
+Сделано: найдено, что calcBatchQtyRemainReserv уменьшал объём доноров на availForReserve; для AAAUVDM883 это давало недобор (сняли 3 вместо XML 6). Исправлено: доноры набираются на весь XML-minus-reserved; doc/docx обновлены; xpo-write.
+
+
+2026-08-05 11:05:46 UTC+8 — Промпт: /xpo-delete
+Сделано: выполнен xpo_delete.py --yes, очищены parserXPO и XPO.
+
+
+2026-08-05 11:11 UTC+8 - Prompt: INF_INT_1_000002485_01 /xpo-parse
+Done: parse XPO/SharedProject_INF_INT_1_000002485_01.xpo -> parserXPO (--force --no-input), 10 elements, 163 methods in 7 objects.
+
+2026-08-05 11:22 UTC+8 - Prompt: setItemid_Infor ItemId vs ItemId_Infor for ListReceipt Sku
+Done: analyze Honest (mark.ItemId, not Infor) vs ListReceipt always ItemId_Infor; implement setItemid_Infor; wire generateSTRLines lines 29/81/184.
+
+2026-08-05 11:35 UTC+8 - Prompt: fix Honest ItemId like ListReceipt setItemid_Infor
+Done: Honest/setItemid_Infor.xpp; CreateXMLFromSTR_I ItemId via InventTable::find + setItemid_Infor.
+
+2026-08-05 11:37 UTC+8 - Prompt: /xpo-write
+Done: XPO/SharedProject_INF_INT_1_000002485_01_WR.xpo, 60 methods (incl. ListReceipt generateSTRLines/setItemid_Infor, Honest CreateXMLFromSTR_I/setItemid_Infor; rest mtime after parse).
+
+2026-08-06 13:11:35 UTC+8 — Промпт: /xpo-delete
+Сделано: выполнен xpo_delete.py --yes, очищены parserXPO и XPO.
+
+
+2026-08-06 13:14:09 UTC+8 — Промпт: /xpo-parse
+Сделано: запуск xpo_parser.py --no-input; в XPO нет .xpo файлов после очистки, парсинг не выполнялся.
+
+
+2026-08-06 13:18:23 UTC+8 — Промпт: аналитик — Pass 4 (доноры 8 + физ.доступно 2 = 10)
+Сделано: calcBatchQtyRemainReserv снова без вычитания avail; getBatchAvailForReserve + canCoverRemainByPhysAvail; repairSalesLineReserve Pass 4 после доноров; algoritm.md/docx; xpo-write.
+
+
+2026-08-06 13:21:22 UTC+8 — Промпт: commentmeta project поправлен на MIK — исправить последние комментарии
+Сделано: INF_INT → MIK_CR_000002517_01 в новых методах; убраны //+/- по правилу 6; xpo-write.
+
+
+2026-08-06 13:23:11 UTC+8 — Промпт: /xpo-write
+Сделано: xpo_writer.py SharedProject_MIK_CR_000002517_01.xpo --force --no-input.
+
+
+2026-08-07 09:57:12 UTC+8 — Промпт: аналитик — почти ничего не снимает, есть что снимать, долго работает (SO24200825)
+Сделано: корневая причина — один TTS + ttsAbort откатывал снятие доноров; reserveTargetBatch логировал успех без факта (newMovement/+qty). Восстановлено: TTS1 commit снятия → TTS2 резерв newInventDim(-qty, autoDim); clear только по партиям XML; ItemId на донорах; без двойного simulate в repair; algoritm.md/docx; WR 11 методов.
+
+2026-08-07 10:03:46 UTC+8 — Промпт: review субагент + parity check/repair Infolog, тестировать
+Сделано: найден GAP — check считал XML-уже_на_строке, repair после clear полный XML; check без попартийного «будет зарезервировано». Исправлен repairSalesLineReserve; offline тест tools/test_infolog_parity_rereserved.py PASS; algoritm.md/docx; WR 11 методов. xpp-review субагент запущен.
+
+2026-08-07 10:06:23 UTC+8 — Follow-up xpp-review a0c1c6da: remain до clear, Infolog Пропущена партия, claim key item|loc|batch, validate mode required, clear с партией; тест PASS; WR + docx.
+
+2026-08-07 10:42:20 UTC+8 — Промпт: ускорение (буфер доноров + кэш XML + avail) затем xpp-review
+Сделано: loadDonorCandidates/takeDonorQtyPass; collectDonorQty 1 SQL×source; XML cache RecId|ItemId; collectPacked через buildBatchQtyMap; availForReserveCache + reset после TTS1; algoritm/docx; WR.
+
+2026-08-07 10:47:10 UTC+8 — Follow-up xpp-review 171f98bd: avail cache raw+claimed, clear/invalidate, qtyLeft partial, repairSingle obsolete; WR.
+2026-08-07 11:05 — Запрос: MIK_INT_1_000002418_01 /dynamics-ax-xpo-roundtrip.
+Сделано: comment_rules + commentmeta (project=MIK_INT_1_000002418_01, developer=a.klychn, date=07.08.2026); index health OK (elements=12525); XPO скопирован из Projects/.../Dop_Xpo → XPO/SharedProject_MIK_INT_1_000002418_01.xpo; parse --force --no-input → parserXPO (12 объектов: DPC, Infor*, WMSPickingRoute, OrderPacked/Shipped*). WR не собирался.
+
+2026-08-07 11:24 — Запрос: ознакомиться с razborMod.docx + Описание dropidpacked9; детальная постановка; план в tz.md.
+Сделано: разобраны оба docx + finish/task; сверен parserXPO (фикс 22.04 уже в readerLines/existPalletteSalesAnyStatus); в tz.md — проблема, R1–R7, H1–H6, фазы 0–5, тесты T1–T8, критерии готовности. След. шаг: фаза 1 или подтверждение H1 (прод vs код).
+
+2026-08-07 11:37 — Запрос: скорректировать tz.md — на Проде старый слой без 22.04.
+Сделано: H1 = ПОДТВЕРЖДЕНО; вердикт/фаза 0–4/вопросы/next step переписаны под выкатку фикса из parserXPO (не кодинг с нуля).
+
+
+[2026-08-07 11:42:56] Фаза 1 call-chain dropidpacked9
+PROMPT: Investigate DPC readerLines/postAfterCreate/TTS/partial InforWMSSalesPalletBatch; map R1-R5; T3 return true semantics
+DONE: Прочитаны RabbitIntEngineImp_Infor_DPC (readerLines, postAfterCreate, validate*, initFromHeaderData), parent processingXml, InforWMSSalesPalletBatch.existPallette/findMessageId, WMSPickingRoute.existPallette/existPalletteSalesAnyStatus. Карта: processingXml → validateImportData → readerHeader → per DropIdDetail readerLines → postAfterCreate. TTS не оборачивает inserts строк (H6). return true в readerLines = выход только из одного вызова линии, siblings продолжаются (T3 OK). Фикс 22.04 закрывает R1-R5; прод без метода AnyStatus не скомпилирует readerLines без совместного импорта.
+2026-08-07 11:50 — Запрос: проверить цепочку, тестировать и править по tz.md (MIK_INT_1_000002418_01).
+Сделано: разведка processingXml→readerLines→postAfterCreate (H5/H6 подтверждены; T3 siblings OK); усиление readerLines 07.08 — early no-op Qty/InforQty до Aggregate (H4); decision-tree T1–T5/T7/T8 PASS; xpp-review PASS; tz.md обновлён. След.: /xpo-write.
+
+2026-08-07 11:52:33 | Запрос: /xpo-write MIK_INT_1_000002418_01. Сделано: xpo_writer --force --no-input; WR=XPO\SharedProject_MIK_INT_1_000002418_01_WR.xpo; обновлено методов: 1 (RabbitIntEngineImp_Infor_DPC.readerLines); exit=0; предупреждения: CLS:SalesInforOrderPackedRereserved и JOB:UnreserveInventBatchFromExcel отсутствуют в XPO (пропуск).
+
+2026-08-10 09:41:25 UTC+8 — Промпт: MIK_INT_1_000002560_01 /dynamics-ax-xpo-roundtrip
+Сделано: comment_rules + commentmeta (project=MIK_INT_1_000002560_01, developer=a.klychn); index health OK (elements=12525); DopXPO пуст — XPO не скопирован/не парсился; прочитан resume_task_68397461 (ЧЗ %→пробел, Ordershipped9/HS_MARK); WR не собирался. Жду XPO или команду на extract из CUS / investigation.
+
+2026-08-10 09:51:02 UTC+8 — Промпт: положил XPO SharedProject_MIK_INT_1_000002560_01; /xpo-parse; реши что делать
+Сделано: xpo_parser --force --no-input → 11 объектов (Infor Imp* + PRN). Разведка: HS_MARK читается через SysEmailTable::htmlDecode в readerLinesHonest/validateHonest/Transfer; вызов из Shipped.postSalesPick; в CUS нет UrlDecode/strReplace('%'→' '); масок мнемоник не найдено; SysEmailTable (SYS) в CUS нет. Решение: investigation (не код), проверить htmlDecode SYS + XML в очереди vs БД.
+
+2026-08-10 09:56:48 UTC+8 — Промпт: давай джоб
+Сделано: parserXPO/Jobs/JobMIK_INT_2560_HtmlDecodeMark — htmlDecode vs HtmlDecode/UrlDecode vs XML HS_MARK как readerLinesHonest; пример %20 из ТЗ.
+
+2026-08-10 10:00:05 UTC+8 — Промпт: результат джоба JobMIK_INT_2560_HtmlDecodeMark
+Сделано: H1 CONFIRM — SysEmailTable::htmlDecode('%20')→space (len 31→29); HtmlDecode.NET без изменений; innerText OK; readerLinesHonest путь ломает марку. Фикс не делал — жду команду.
+
+2026-08-10 10:03:07 UTC+8 — Промпт: да (фикс htmlDecode на марках)
+Сделано: снял SysEmailTable::htmlDecode с mpCode/HS_MARK/middle/high в readerLinesHonest, validateHonest, readerLinesHonestTransfer, readerLinesHonest_old; GTIN без изменений; xpp-review PASS. WR не собирал.
+
+2026-08-10 10:04:12 UTC+8 — Промпт: /xpo-write
+Сделано: xpo_writer --force --no-input; WR=XPO\SharedProject_MIK_INT_1_000002560_01_WR.xpo; методов: 4 (readerLinesHonest, Transfer, _old, validateHonest); JobMIK_INT_2560 пропущен (нет в base XPO).
+
+2026-08-11 09:58 UTC+8 — Промпт: MIK_INTS_01_000002463_01 /dynamics-ax-xpo-roundtrip
+Сделано: comment_rules + commentmeta (project=MIK_INTS_01_000002463_01, developer=a.klychn); index OK (elements=12525); parserXPO был пуст — parse --force --no-input трёх XPO: PrivateProject_ZReport_ExpRabb1C (+68), _Dop (+6), SharedProject_MIK_INTS_01_000002463_01 (+12). Ключевые объекты на месте (RetailZReportTable, RabbitTableChangeLog, RetailZReportPostService, Form RetailZReportTable). WR не собирался. todoList: фаза B почти закрыта; A/C/D/E/F открыты.
+
+2026-08-11 10:08 UTC+8 — Промпт: скрин чекбокса «Игнорировать update» — «этот чекбокс ждешь?»
+Сделано: подтвердил — это диалог из CriticalPlace §6; в XPO/parserXPO/ALD строки нет (только IgnoreEDTRelation). Нужна выгрузка AOT-класса/формы диалога или имя объекта + как открывается.
+
+2026-08-11 10:18 UTC+8 — Промпт: постановка аналитика + «чекбокс паспорт — не смотрим; продолжай»
+Сделано: паспорт вне скоупа (CriticalPlace §6); карта аналитик→код в todoList; корневой дефект — runTask без Reserved; правка runTask (+Reserved в фильтр Status); D/E отмечены; xpp-review запрошен. WR не собирал.
+
+2026-08-11 10:23 UTC+8 — Промпт: /xpp-review
+Сделано: субагент xpp-review по runTask (+Reserved); Verdict PASS; critical/medium 0; low — косметика маркеров; к /xpo-write готов.
+
+2026-08-11 10:27 UTC+8 — Промпт: /xpo-write
+Сделано: SharedProject_…_WR.xpo — 1 метод (RetailZReportPostService.runTask); Dop_WR.xpo — 3 метода (runTask + RabbitTableChangeLog.add2Queue/validateInsert — вероятно diff после parse Shared поверх Dop). exit=0.
+
+2026-08-11 11:08 UTC+8 — Промпт: /xpo-delete
+Сделано: xpo_delete.py --yes — очистка parserXPO и XPO.
+2026-08-11 11:13 — Запрос: MIK_INT_5_000002561_01 /dynamics-ax-xpo-roundtrip.
+Сделано: comment_rules + commentmeta (project=MIK_INT_5_000002561_01, developer=a.klychn); index health OK; parse XPO/SharedProject_MIK_INT_5_000002561_01.xpo → parserXPO --force (23 объекта: IO1c* revise/registry + SysSQLDirectEngine*). Папка Projects/MIK_INT_5_000002561_01Расхожд1С пустая (нет постановки). WR не собирался.
+
+
+[2026-08-11 11:23:46] INVESTIGATION (read-only): IO1cDocumentRegistryCalc ops 495/496 AmountAx vs InvoiceAmount 1-2 kop
+Prompt: find SQL SUM path, ROUND presence, correction params, 495/496 link, root-cause hypothesis, fix options without new setup table
+Done: traced doLoadCustInvoiceJour AmountAx=LineAmount+LineAmountTax then SUM; SysSQLDirectEngine SUM without ROUND; isCorrectionFilter/useSeparateForSettlement/useAdjustmentsMarkingType; CostAmountAdjAx from InventSettlement SUM; Export hardcodes corr=true SummarizeByLot; VRD uses InvoiceAmount; IO1CParameters.CostAmountAdjustmentCode used in Revise not Registry Amount
+2026-08-11 11:27 — Запрос: постановка аналитика MIK_INT_5_000002561_01 (реестр 1С, копейки 495/496).
+Сделано: investigation (без правок кода); root cause AmountAx=SUM(LineAmount+LineAmountTax) без ROUND vs InvoiceAmount; VRD уже InvoiceAmount; investigationTask.md перезаписан; варианты фикса без новой таблицы ops.
+
+2026-08-11 11:47 — Запрос: re-parse SharedProject_MIK_INT_5_000002561_01 (новые элементы).
+Сделано: xpo_parser --force → parserXPO, 28 объектов (+формы IO1cDocumentRegistry, IO1CParameters, IO1cRevise*).
+
+2026-08-11 11:50 — Запрос: поправить investigationTask.md §4 (форма найдена).
+Сделано: Projects/.../investigationTask.md — форма IO1cDocumentRegistry в AOT/рисках/нехватке; убран «не найдено».
+
+2026-08-11 11:53 — Запрос: вопросы.md для аналитика (без техн. деталей + SQL стенд).
+Сделано: заполнен Projects/.../вопросы.md — 5 бизнес-вопросов + SQL на 5654931639/5654769643.
+
+2026-08-12 08:28 — Запрос: /xpo-delete.
+Сделано: xpo_delete.py --yes — parserXPO 343 файла / 32 каталога; XPO 1 файл; итого 344 файла.
+
+2026-08-12 08:35 — Запрос: /xpo-parse.
+Сделано: parse XPO/SharedProject_X5SHP_INT_1_000002338_05.xpo → parserXPO (3 объекта: InventItemGTIN, XMLExcelReport_UTD_XML, Misc).
+
+
+2026-08-12 08:52 — Промпт: read-only audit XMLExcelReport_UTD_XML (X5SHP_INT_1_000002338_05), GTIN/marks/batch, parent UniTransferDoc.
+Сделано: полный разбор маркеров 2025/2026, call-graph GTIN/marks/batch, InventItemGTIN не используется классом, parent отсутствует в parserXPO; отчёт MUST/SHOULD/LEAVE.
+2026-08-12 08:59 — Запрос: полный рефакторинг XMLExcelReport_UTD_XML + проверка алгоритмов X5SHP_INT_1_000002338_05.
+Сделано: аудит комментариев 2025-26; фикс рассинхрона qty/marks vs fillGTINs (SalesPurch, SalesId, GTINFromInfor='', MPCode!=''); dedupe getGTIN в addDopSvetTov502; batch agr filters; xpp-review PASS. InventItemGTIN.createGTIN/_05 getGTIN без правок (уже ок). Parent UniTransferDoc не в XPO. WR не собирал.
+
+2026-08-12 09:07 — Запрос: /xpo-write.
+Сделано: SharedProject_X5SHP_INT_1_000002338_05_WR.xpo, обновлено 80 методов (XMLExcelReport_UTD_XML).
+
+2026-08-12 09:14 — Запрос: что за ? в каждом методе (BOM).
+Сделано: снял UTF-8 BOM с 80 .xpp XMLExcelReport_UTD_XML; пересобрал SharedProject_X5SHP_INT_1_000002338_05_WR.xpo --force.
+
+2026-08-12 09:22 — Запрос: почему удаляем HNS_2524 в addDopSvetTov.
+Сделано: объяснил — SharedProject без блоков, WR80 затёр CUS; восстановил fillBatchAccountingDopSvetTov блоки HNS в addDopSvetTov; пересобрал WR.
+
+2026-08-12 09:29 — Запрос: проверить fillBatchAccounting* по Dop_XPO родителей.
+Сделано: в Dop_XPO (RU/Facture_RU/UniTransferDoc) вызовов/методов fillBatchAccounting* нет; fill* только в наших вызовах addDopSvetTov WR; в Shared есть addBatchAccountingDopSvetTov. Нужен экспорт UTD_XML из CUS.
+
+2026-08-12 09:31 — Запрос: проверить fillBatch* по Dop_XPO Class_XMLExcelReport_UTD_XML.xpo.
+Сделано: распарсил в parserXPO_Private; fillBatchAccountingDopSvetTov НЕТ; есть addBatchAccountingDopSvetTov; BatchAccounting только в addDopSvetTov502; убрал ошибочные fill*-вызовы из addDopSvetTov; WR обновлён.
+
+2026-08-12 09:33 — Запрос: можно делать WR.
+Сделано: SharedProject_X5SHP_INT_1_000002338_05_WR.xpo, 10 методов.
+
+2026-08-12 10:02 — Запрос: /xpo-delete.
+Сделано: parserXPO 96 файлов/6 каталогов; XPO 2 файла; итого 98.
+
+2026-08-12 10:06 — Запрос: parse финальный SharedProject_05 + проверка логики _05 и HNS_2524.
+Сделано: parse OK (InventItemGTIN, UTD_XML 81, UTD503 20); fill* появился; UTD:502→addBatch*; UTD503:502→fill*; фильтры марок _05 на месте; вердикт OK.
+
+
+2026-08-18 15:51 UTC+8 | ������: /xpo-parse XPO/Class_InventTableFromX5Batch.xpo
+�������: xpo_parser.py ��������� Class_InventTableFromX5Batch.xpo � parserXPO/Classes/InventTableFromX5Batch; ������� 1 ������� �������, 72 ������.
+
+
+2026-08-18 15:53 UTC+8 | ������: ��������� OKPD2Code � mPFEACCInventTable_FEACCId ����� validateWrite
+�������: ��������� ������������ mpFEACCInventTable.OKPD2Code = inventTableFromX5.OKPD2Code ����� validateWrite � parserXPO/Classes/InventTableFromX5Batch/mPFEACCInventTable_FEACCId.xpp.
+
+
+2026-08-31 17:30 UTC+8 | ������: /xpo-delete
+�������: xpo_delete.py --yes � ������� parserXPO � XPO.
+
+
+2026-08-31 17:34 UTC+8 | ������: /xpo-parse
+�������: xpo_parser.py SharedProject_X5SHP_INT_000002501_01.xpo > parserXPO.
+
+2026-09-01 10:11 UTC+8 — Запрос: explore InventTableFromX5Batch/OKPD2/FEACCId/ItemGroup Товар (mandatory).
+Сделано: staging поле = OKPD2 (не OKPD2Code); Setup без IsMandatory; пустые поля не fail'ят (checkValueX5 skip); findByItemIdLegalEntity есть только у InventItemGroupItem; рекоменд. enforce в mPFEACCInventTable_FEACCId + always-call в runPostRelationChecks при ItemGroup==Товар.
+
+2026-09-01 10:13 UTC+8 | ������: �������������� MPFEACCInventTable_FEACCId � OKPD2 ������ ��� ItemGroup=�����
+�������: mPFEACCInventTable_FEACCId � checkFailed ���� ������ ����� � ������ FEACC/OKPD2; runPostRelationChecks � ����-����� ����������� ��� ������ FEACC ��� ����� (InventItemGroupItem::findByItemIdLegalEntity).
+
+
+2026-09-01 10:31 UTC+8 | ������: /xpo-write
+�������: xpo_writer.py SharedProject_X5SHP_INT_000002501_01.xpo > _WR.xpo (�������������� FEACC/OKPD2 ��� �����).
+
+
+2026-09-01 11:21 UTC+8 | ������: /xpo-delete
+�������: xpo_delete.py --yes � ������� parserXPO � XPO.
+
+2026-09-01 11:25 — Запрос: знакомство MIK_CR_000002582_01 / dynamics-ax-xpo-roundtrip.
+Сделано: comment_rules + commentmeta (a.klychn / MIK_CR_000002582_01); index health OK (12525 elements); parse XPO/SharedProject_MIK_CR_000002582_01.xpo → parserXPO (11 CLS + PRN); KB пуста по CR. Состав: CustVendInvoiceStorno* + CustVendInvoiceCorrection* + *CorrectionFromFile*. WR не собирался. ТЗ/Docs в Projects пока нет.
+2026-09-01 11:39 — Запрос: CustInvoiceCorrectionFromFile / _NewDateInv — групповая смена даты накл. клиента + errorCode 10 (аналог Vend*_Tax).
+Сделано: Cust*FromFile → CustInvoiceJour (import/create/validate); _NewDateInv extends Cust*FromFile, createCorrection: parmNewInvoiceDate + parmErrorCode(10) без TaxGroup; validate без Tax-проверки; description/run prefix @MIK1543. WR не собирал.
+
+2026-09-03 10:58 UTC+8 | Промпт: MIK_FIX_000002497_01 /dynamics-ax-xpo-roundtrip (+ /xpo-write)
+Сделано: comment_rules + commentmeta (a.klychn / MIK_FIX_000002497_01, дата комментов 03.09.2026); parse XPO/SharedProject_MIK_FIX_000002497_01.xpo → parserXPO (FRM SalesLineOpenOrder 10 методов + PRN); xpo_writer --no-input — без изменений (контент = исходный XPO), _WR не создан. ТЗ/Docs в Projects нет.
+
+2026-09-03 11:16 UTC+8 | Промпт: modified фильтров ReceiptDateConfirmed*/OrderStatusValue → refresh query; /xpo-write
+Сделано: applyOpenOrderFilters (findOrCreateRange SalesStatus line+table, ReceiptDateConfirmed; executeQuery); вызов из 3 ctrl.modified + init(false); WR SharedProject_MIK_FIX_000002497_01_WR.xpo (3 метода по логу writer; в WR все 3 modified + helper).
