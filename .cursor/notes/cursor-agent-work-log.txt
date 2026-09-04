@@ -816,3 +816,43 @@ Done: traced doLoadCustInvoiceJour AmountAx=LineAmount+LineAmountTax then SUM; S
 
 2026-09-03 11:16 UTC+8 | Промпт: modified фильтров ReceiptDateConfirmed*/OrderStatusValue → refresh query; /xpo-write
 Сделано: applyOpenOrderFilters (findOrCreateRange SalesStatus line+table, ReceiptDateConfirmed; executeQuery); вызов из 3 ctrl.modified + init(false); WR SharedProject_MIK_FIX_000002497_01_WR.xpo (3 метода по логу writer; в WR все 3 modified + helper).
+
+2026-09-03 14:41 UTC+8 | Промпт: ReceiptDateConfirmed → ConfirmedDlv по форме; /xpo-write
+Сделано: applyOpenOrderFilters fieldNum(SalesLine, ConfirmedDlv); контролы From/To без переименования; WR SharedProject_MIK_FIX_000002497_01_WR.xpo.
+
+
+2026-09-03 14:44 UTC+8 | Промпт: EDT init dateConfirmed* → SalesShippingDate; /xpo-write
+Сделано: init.xpp SalesShippingDate; WR SharedProject_MIK_FIX_000002497_01_WR.xpo.
+
+
+2026-09-03 14:45 UTC+8 | Промпт: EDT контролов From/To → SalesShippingDate; /xpo-write
+Сделано: в исходном XPO EDT уже SalesShippingDate; пересобран WR — проброс metadata + методы.
+
+
+2026-09-03 14:46 UTC+8 | Промпт: надо (EDT контролов SalesShippingDate)
+Сделано: в исходном XPO EDT From/To уже SalesShippingDate; WR пересобран --force — оба контрола SalesShippingDate.
+
+
+2026-09-04 09:50 UTC+8 | Промпт: /xpo-delete
+Сделано: xpo_delete.py --yes — очищены parserXPO и XPO.
+
+2026-09-04 09:57 — Запрос: X5SHP_CR_000002587_01 /dynamics-ax-xpo-roundtrip.
+Сделано: comment_rules + commentmeta прочитаны (project уже X5SHP_CR_000002587_01, developer a.klychn); parse XPO/SharedProject_X5SHP_CR_000002587_01.xpo → parserXPO (--force --no-input): CLS ReqPurchaseCreateFromSales (22 метода), PRN Misc/X5SHP_CR_000002587_01. WR не собирался. Постановки в репо/KB нет.
+
+2026-09-04 10:00 — Запрос: ТЗ консультанта — галка «Одна продажа = Одна закупка» (X5SHP_CR_000002587_01).
+Сделано: ReqPurchaseCreateFromSales — isOneSalesOnePurch (dialog/getFromDialog/pack v3/unpack v2); run group by +SalesId при Yes; createPurchTable фильтр SalesId. Default No. WR не собирался.
+
+2026-09-04 10:09 — Запрос: /xpo-write X5SHP_CR_000002587_01. Сделано: xpo_writer → SharedProject_X5SHP_CR_000002587_01_WR.xpo.
+
+2026-09-04 10:39 — Запрос: /xpo-parse. Сделано: parse SharedProject_X5SHP_CR_000002587_01.xpo (исходник 09:49, без правок) → parserXPO; CLS ReqPurchaseCreateFromSales (22), Misc/X5SHP_CR_000002587_01. ВНИМАНИЕ: исходный XPO старше WR — правки 2587 могли откатиться.
+
+2026-09-04 10:39 — /xpo-parse: исходник откатил правки; восстановлено parse SharedProject_X5SHP_CR_000002587_01_WR.xpo → parserXPO (isOneSalesOnePurch на месте).
+
+2026-09-04 10:40 — Запрос: /xpo-delete. Сделано: parserXPO 24 файла/4 каталога; XPO 3 файла; итого 27 файлов + 4 каталога.
+
+2026-09-04 10:41 — Запрос: /xpo-parse. Сделано: только PrivateProject_DEV.xpo → 7 объектов (DEV_SysImportDialog, DEV_ProjectUserStartUp, SysContextMenu class+menu, SysImportDialog, MenuItem, Misc/DEV). SharedProject_X5SHP_CR_000002587_01 в XPO нет.
+
+2026-09-04 10:46 — Запрос: openProjects не всегда на тест/прод. Причина: import()→close() до openProjects в clicked; на AOS tmp/дерево пустые. Фикс: openProjects в import() до close; AOTrefresh + null-check; убрано из clicked.
+
+2026-09-04 10:47 — Запрос: /xpo-write DEV. Сделано: PrivateProject_DEV_WR.xpo, 3 метода (ctrl.Import.clicked, import, openProjects).
+

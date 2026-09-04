@@ -1,0 +1,13 @@
+void clicked()
+{
+    element.import();
+    if (tableRecovery.value())
+    {
+        new SqlSyncPending().databaseTouched(true); // Force full synchronization.
+    }
+
+    // element.openProjects(); // a.klychn 24.04.2025
+    // a.klychn 04.09.2026 DEV — перенесено в import() до close()
+
+    super();
+}

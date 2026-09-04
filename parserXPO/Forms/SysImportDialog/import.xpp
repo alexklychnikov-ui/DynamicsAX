@@ -1,0 +1,35 @@
+public void import()
+{
+    if (WinAPI::fileExists(this.getFileName()))
+    {
+        element.updateBox(fileName.getEditText(), false);
+        xSysLastValue::saveLast(element);
+
+        if (!examinedFile)
+        {
+            sysImportElementsForm.newFile(this.getFileName());
+        }
+
+        sysImportElementsForm.bulidImportLabelLanguageSet(languageTree);
+
+        sysImportElementsForm.parmAddToProject( false);
+        sysImportElementsForm.parmDeleteSubNodes(deleteSubNodes.allowEdit() && deleteSubNodes.value());
+
+        sysImportElementsForm.parmImportLabels((importActionRbtn.selection() == SysAotImportAction::Label ||
+                                                importActionRbtn.selection() == SysAotImportAction::ElementAndLabel));
+        sysImportElementsForm.parmImportAot(   (importActionRbtn.selection() == SysAotImportAction::Element ||
+                                                importActionRbtn.selection() == SysAotImportAction::ElementAndLabel));
+        sysImportElementsForm.parmLabelModuleId(labelModuleId.text());
+
+        sysImportElementsForm.import();
+        // + a.klychn 04.09.2026 DEV
+        // openProjects до close: иначе на AOS/тест/прод TmpImportAot и дерево проектов уже недоступны
+        element.openProjects();
+        // - a.klychn 04.09.2026 DEV
+        element.close();
+    }
+    else
+    {
+        throw error(strFmt("@SYS109820", this.getFileName()));
+    }
+}

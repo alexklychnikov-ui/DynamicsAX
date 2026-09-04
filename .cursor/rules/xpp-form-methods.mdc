@@ -1,0 +1,36 @@
+---
+description: Методы формы AX в parserXPO — только на уровне element, не ctrl.*
+globs: parserXPO/Forms/**/*.xpp
+alwaysApply: false
+---
+
+# X++ методы формы (parserXPO)
+
+## Уровень element (корень формы)
+
+Методы **формы** (вызываются как `element.method()` / `this.method()` из run/init и т.д.) — **только** файлы в корне каталога формы:
+
+```
+parserXPO/Forms/<FormName>/init.xpp
+parserXPO/Forms/<FormName>/run.xpp
+parserXPO/Forms/<FormName>/dev_myHelper.xpp
+```
+
+Имена **без** префиксов `ctrl.`, `ds.`, `df.`.
+
+## Методы контрола / datasource / поля
+
+Только если метод реально принадлежит узлу AOT:
+
+| Префикс файла | Пример |
+|---------------|--------|
+| `ctrl.<Control>.<method>.xpp` | `ctrl.FileName.modified.xpp` |
+| `ds.<DataSource>.<method>.xpp` | `ds.TmpImportAot.init.xpp` |
+| `df.<DS>.<Field>.<method>.xpp` | `df.TmpImportLabel.SysImportLabelAction.modified.xpp` |
+
+**Запрещено** класть helper-методы формы в `ctrl.*` — AX не видит их на `element`, `xpo_writer` продублирует SOURCE в контрол.
+
+## Проверка перед WR
+
+- Нет `ctrl.*.dev_*` / произвольных helper на контролах без привязки к событию контрола.
+- Новые методы формы — в корне `Forms/<FormName>/`, как `init.xpp`.
