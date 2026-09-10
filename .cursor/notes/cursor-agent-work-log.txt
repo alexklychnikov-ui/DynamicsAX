@@ -856,3 +856,17 @@ Done: traced doLoadCustInvoiceJour AmountAx=LineAmount+LineAmountTax then SUM; S
 
 2026-09-04 10:47 вЂ” Р—Р°РїСЂРѕСЃ: /xpo-write DEV. РЎРґРµР»Р°РЅРѕ: PrivateProject_DEV_WR.xpo, 3 РјРµС‚РѕРґР° (ctrl.Import.clicked, import, openProjects).
 
+2026-09-04 11:08 вЂ” openProjects: РЅР° С‚РµСЃС‚Рµ setTmpData РїРѕСЃР»Рµ import() РїСѓСЃС‚РѕР№. Р¤РёРєСЃ: collectImportProjects() РґРѕ import в†’ Set; openProjects РѕС‚РєСЂС‹РІР°РµС‚ РїРѕ Set.
+
+2026-09-04 11:11 вЂ” openProjects: treeNode в†’ ProjectNode; /xpo-write PrivateProject_DEV_WR.xpo.
+
+2026-09-04 14:54 вЂ” РћР±РѕСЃРЅРѕРІР°РЅРёРµ Р—Рџ в†’ md + md2docx DOCX РІ Projects/РћС†РµРЅРєР° СЃРѕС‚СЂСѓРґРєРЅРёРєРѕРІ.
+
+
+2026-09-10 10:21 UTC+8 | Промпт: /xpo-parse
+Сделано: xpo_parser.py SharedProject_X5SHP_FIX_000002579_01.xpo > parserXPO.
+
+
+2026-09-10 10:27 UTC+8 | Промпт: проверить IIProducer_DirOrganization и InventItemTrademark_Name — не попали в новую карточку
+Сделано: root cause — releaseProduct() перезаписывает inventTable через findByProduct, wipe Trademark/Producer до updateInventTableFromBuffer. Фикс: в updateInventTableFromBuffer заново findOrCreate из staging + копирование Brand на inventTableLoc.
+
