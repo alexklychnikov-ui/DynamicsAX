@@ -1,3 +1,44 @@
+2026-10-22 11:11 — Промпт: точечно извлечь EDT MPProductGroupId / MPProductGroupX5Id из indexXPO_cus; FormHelp/ReferenceTable/Extends; опционально поля InventTable MPGroup.
+Сделано: в индексе тип UTS (не EDT). Добавлен паттерн USERTYPE в utils/xpo_utils + UTS→ExtendedDataTypes в xpo_parser. parse_object_from_index(..., element_type='UTS') → parserXPO/ExtendedDataTypes/... FormHelp/Extends нет; ReferenceTable=MPProductGroup / MPProductGroupX5. InventTable: MPGroupId→MPProductGroupId, MPGroupIdX5→MPProductGroupX5Id, MPProductGroupX5→RefRecId.
+
+2026-10-20 16:57 — Промпт: джоб проверки на проде — есть ли данные для удаления/пустой ли отчёт; в комментариях алгоритм.
+Сделано: Jobs/XMLExcelReport_PriceToDel_Check (dry-run циклов createReport, days=720); вшит в SharedProject_MIK_PRI_000002630_01.xpo + project Jobs; WR обновлён.
+
+2026-10-20 10:48 — Промпт: анализ ToPhy 2597 — могли ли изменения опустошить отчёт PriceToDel с 15.10 при отсутствии журналов +5%.
+Сделано: разобран SharedProject_MIK_PRI_000002597_01 (ToPhy).xpo. Вердикт: нет пути к пустому Body без проводки новых PriceDiscTable; +5% не использовался; Etilot/UI/поля не трогают критерии PriceToDel. Пустой отчёт — данные/обычные переоценки, не код 2597.
+
+2026-10-20 10:39 — Промпт: /xpo-write
+Сделано: SharedProject_MIK_PRI_000002630_01_WR.xpo, 1 метод (createReport / XMLExcelReport_PriceToDel).
+
+2026-10-20 10:37 — Промпт: поправь %1 в @MIK12782.
+Сделано: createReport — info(strfmt("@MIK12782", j)); j++ в 1-м цикле (чтобы счётчик удалений полный).
+
+2026-10-20 10:34 — Промпт: да делай патч (убрать ранний closeDocument при !dataExists).
+Сделано: createReport.xpp — document.closeDocument(false) в /* */ + маркеры a.klychn 20.10.2026 MIK_PRI_000002630_01; закрытие остаётся в XMLExcelReport_RU.generateDocument.
+
+2026-10-20 10:23 — Промпт: батч AG_Удаление цен (720д) падает NRE после релиза; PriceToDel + стек OXMLSpreadsheetDocument_RU.close; 2597 не должен зацеплять.
+Сделано: RCA — при !dataExists createReport.closeDocument(false), затем generateDocument.closeDocument(true) → Close на null. Стек line 29 = catch CLR после второго close. Латентный баг с MIK_CR_000001858_01 (убрали throw info). 2597 (PriceDiscAdm/Etilot) к классу не относится; с 15.10 просто пустой отчёт (все удалились без Body).
+
+2026-10-20 10:17 — Промпт: /xpo-parse MIK_PRI_000002630_01
+Сделано: `python xpo_parser.py XPO\SharedProject_MIK_PRI_000002630_01.xpo parserXPO --force --no-input` — 6 объектов (OXMLSpreadsheetDocument_RU, XMLExcelDocument_RU, XMLExcelReport_RU, XMLExcelReport_PriceToDel, MenuItem_Action/XMLExcelReport_PriceToDel, Misc/MIK_PRI_000002630_01).
+
+2026-10-18 11:56 — Промпт: отклик Senior D365 F&O EasyStaff; сначала правила easystaff.io/help-center.
+Сделано: прочитан Connect Help Center (how-to-start, public profile, get paid, fees/rules). Вердикт: вакансия плохо бьётся (нужен senior D365 F&O manufacturing/QM/WMS + ежедневный EN, без адаптации; у нас AX 2012 retail). Черновик честного EN-отклика на согласование.
+
+2026-10-18 10:28 — Промпт: @lightrag + brand/ERP-бренд.md
+Сделано: upsert в LightRAG, status=success, track_id=insert_20261018_022809_e133b17f, source_id=brand/ERP-бренд.md
+
+2026-10-18 10:25 — Промпт: бренд MD с упором на ERP (цены, склад, CRM, лояльность, маркетинг, автозаказ, платёжки поставщика, 1С, Rabbit, SQL, УКМ-4, ЕГАИС, Ветис, Честный знак); развернуть по БЗ и CUS XPO.
+Сделано: brand/ERP-бренд.md. Факты из LightRAG (Клычников, X5Tech, сертификаты Dev III/IV, лояльность и CRM, AX 2012) и имён объектов PrivateProject_CUS_Layer_Export.xpo. Авторство всего слоя не приписано.
+
+2026-10-14 18:07 — fix: executeQuery таймер вставлен в DS SalesTable (writer снова кидал в wmsLocation).
+2026-10-14 18:05 — Промпт: инфолог время открытия/обновления SalesLineOpenOrderX5.
+Сделано: init + ds.SalesTable.executeQuery с WinAPI::getTickCount → info(... ms); WR обновлён.
+
+2026-10-14 16:59 — Промпт: анализ/рефакторинг тормозов SalesLineOpenOrderX5 + optim.md.
+Сделано: StartPosition First; InventDim OuterJoin + колонка склада без N+1 wmsLocation; form tmsVolume через InventTable.UnitVolume + cache; удалён дубль getCustConfirmTransQty; Documentation/optim.md; WR из ToPhy.
+
+2026-10-14 17:01 — fix: tmsVolume SOURCE перенесён из METHODS контрола wmsLocation в DS SalesLine (WR).
 2026-07-23 — Запрос: итоговый infolog create/update counts.
 Сделано: run.xpp — cntCreated/cntUpdated при Posted+isCreate; info Создано/обновлено.
 
@@ -532,8 +573,8 @@
 2026-07-23 11:33 UTC+8 � �����: /xpo-delete
 �������: xpo_delete.py --yes � ������� parserXPO � XPO.
 
-2026-07-28 11:01 UTC+8 | ������: /xpo-delete
-�������: xpo_delete.py --yes � parserXPO: 142 ����� + 25 ���������; XPO: 2 �����; ����� 144 �����, 25 ���������.
+2026-07-28 11:01 UTC+8 | ������: /xpo-delete
+�������: xpo_delete.py --yes � parserXPO: 142 ����� + 25 ���������; XPO: 2 �����; ����� 144 �����, 25 ���������.
 
 
 2026-07-28 11:46:40 — Search IOIsExportedSend / IOSystemType Infor
@@ -546,32 +587,32 @@ Done: from AOT_cus+indexXPO_cus: field EnumType=IOExportedExternal; Exported=@KO
 Сделано: создан parserXPO_Private/algoritmExportItem2Infor.docx.
 
 
-2026-07-29 11:54 UTC+8 � �����: /xpo-parse
-�������: xpo_parser.py SharedProject_MIK_CR_000002541_01.xpo --force --no-input.
+2026-07-29 11:54 UTC+8 � �����: /xpo-parse
+�������: xpo_parser.py SharedProject_MIK_CR_000002541_01.xpo --force --no-input.
 
-2026-07-29 11:56 UTC+8 � �����: OKPD2 10.39.17.190 ������ �� isMatch � validateFieldValue � ���������
-�������: �������� if (isMatch) > if (!isMatch) � InventTable.validateFieldValue (������ ##.##.##.###).
+2026-07-29 11:56 UTC+8 � �����: OKPD2 10.39.17.190 ������ �� isMatch � validateFieldValue � ���������
+�������: �������� if (isMatch) > if (!isMatch) � InventTable.validateFieldValue (������ ##.##.##.###).
 
-2026-07-29 13:56 UTC+8 � �����: /xpo-delete
-�������: xpo_delete.py --yes � ������� parserXPO � XPO.
+2026-07-29 13:56 UTC+8 � �����: /xpo-delete
+�������: xpo_delete.py --yes � ������� parserXPO � XPO.
 
-2026-07-29 13:56 UTC+8 � �����: /xpo-parse
-�������: SharedProject_MIK_CR_000002541_01.xpo > EcoResProductCreate(122), MPFEACCInventTable(13), InventTable(381).
+2026-07-29 13:56 UTC+8 � �����: /xpo-parse
+�������: SharedProject_MIK_CR_000002541_01.xpo > EcoResProductCreate(122), MPFEACCInventTable(13), InventTable(381).
 
-2026-07-29 14:07 UTC+8 � �����: VetisTNVEDCode/OKPD2 ����� �� MPFEACCInventTable.FEACCId/OKPD2Code ������ createData2Controls
-�������: writeMPFEACCInventTable � ����� insert ����� FEACC firstOnly > InventTable.VetisTNVEDCode=FEACCId, OKPD2Code=OKPD2Code + validateWrite/update; findByProduct(..., true).
+2026-07-29 14:07 UTC+8 � �����: VetisTNVEDCode/OKPD2 ����� �� MPFEACCInventTable.FEACCId/OKPD2Code ������ createData2Controls
+�������: writeMPFEACCInventTable � ����� insert ����� FEACC firstOnly > InventTable.VetisTNVEDCode=FEACCId, OKPD2Code=OKPD2Code + validateWrite/update; findByProduct(..., true).
 
-2026-07-29 14:11 UTC+8 � �����: ������ OKPD2 ��� ����� ����� (textChange)
-�������: InventTable::formatOKPD2Code; df.MPFEACCInventTable.OKPD2Code.textChange; MPFEACCInventTable.modifiedField + InventTable.modifiedFieldValue; DATAFIELD OKPD2Code � XPO �����.
+2026-07-29 14:11 UTC+8 � �����: ������ OKPD2 ��� ����� ����� (textChange)
+�������: InventTable::formatOKPD2Code; df.MPFEACCInventTable.OKPD2Code.textChange; MPFEACCInventTable.modifiedField + InventTable.modifiedFieldValue; DATAFIELD OKPD2Code � XPO �����.
 
-2026-07-29 14:12 UTC+8 � �����: ������ WR
-�������: xpo_writer.py SharedProject_MIK_CR_000002541_01.xpo --no-input.
+2026-07-29 14:12 UTC+8 � �����: ������ WR
+�������: xpo_writer.py SharedProject_MIK_CR_000002541_01.xpo --no-input.
 
-2026-07-29 14:12 UTC+8 � �����: ������ WR (--force)
-�������: XPO\SharedProject_MIK_CR_000002541_01_WR.xpo, �������: 5 (formatOKPD2Code, lookupItem, modifiedFieldValue, modifiedField, writeMPFEACCInventTable); textChange ��� ��� � �������� XPO.
+2026-07-29 14:12 UTC+8 � �����: ������ WR (--force)
+�������: XPO\SharedProject_MIK_CR_000002541_01_WR.xpo, �������: 5 (formatOKPD2Code, lookupItem, modifiedFieldValue, modifiedField, writeMPFEACCInventTable); textChange ��� ��� � �������� XPO.
 
-2026-07-30 09:29 UTC+8 � �����: /xpo-delete
-�������: xpo_delete.py --yes � ������� parserXPO � XPO.
+2026-07-30 09:29 UTC+8 � �����: /xpo-delete
+�������: xpo_delete.py --yes � ������� parserXPO � XPO.
 
 2026-07-30 09:39:57 UTC+8 — Промпт: Проверь режим только проверка — он должен точно отражать в инфологе алгоритм действий при включенном режиме исправления
 Сделано: check-only гоняет repairReserveTasks (dry-run); Infolog с префиксом «Проверка:» зеркалит снятие доноров/избыток/clear/reserve; claimedAvailByBatch в проверке; фильтр isDonorBatchAllowed в repair; убран наивный лог «не хватает» из addReserveRepairTask; algoritm.md §режим проверки; xpo-write + md2docx.
@@ -777,34 +818,34 @@ Done: traced doLoadCustInvoiceJour AmountAx=LineAmount+LineAmountTax then SUM; S
 Сделано: parse OK (InventItemGTIN, UTD_XML 81, UTD503 20); fill* появился; UTD:502→addBatch*; UTD503:502→fill*; фильтры марок _05 на месте; вердикт OK.
 
 
-2026-08-18 15:51 UTC+8 | ������: /xpo-parse XPO/Class_InventTableFromX5Batch.xpo
-�������: xpo_parser.py ��������� Class_InventTableFromX5Batch.xpo � parserXPO/Classes/InventTableFromX5Batch; ������� 1 ������� �������, 72 ������.
+2026-08-18 15:51 UTC+8 | ������: /xpo-parse XPO/Class_InventTableFromX5Batch.xpo
+�������: xpo_parser.py ��������� Class_InventTableFromX5Batch.xpo � parserXPO/Classes/InventTableFromX5Batch; ������� 1 ������� �������, 72 ������.
 
 
-2026-08-18 15:53 UTC+8 | ������: ��������� OKPD2Code � mPFEACCInventTable_FEACCId ����� validateWrite
-�������: ��������� ������������ mpFEACCInventTable.OKPD2Code = inventTableFromX5.OKPD2Code ����� validateWrite � parserXPO/Classes/InventTableFromX5Batch/mPFEACCInventTable_FEACCId.xpp.
+2026-08-18 15:53 UTC+8 | ������: ��������� OKPD2Code � mPFEACCInventTable_FEACCId ����� validateWrite
+�������: ��������� ������������ mpFEACCInventTable.OKPD2Code = inventTableFromX5.OKPD2Code ����� validateWrite � parserXPO/Classes/InventTableFromX5Batch/mPFEACCInventTable_FEACCId.xpp.
 
 
-2026-08-31 17:30 UTC+8 | ������: /xpo-delete
-�������: xpo_delete.py --yes � ������� parserXPO � XPO.
+2026-08-31 17:30 UTC+8 | ������: /xpo-delete
+�������: xpo_delete.py --yes � ������� parserXPO � XPO.
 
 
-2026-08-31 17:34 UTC+8 | ������: /xpo-parse
-�������: xpo_parser.py SharedProject_X5SHP_INT_000002501_01.xpo > parserXPO.
+2026-08-31 17:34 UTC+8 | ������: /xpo-parse
+�������: xpo_parser.py SharedProject_X5SHP_INT_000002501_01.xpo > parserXPO.
 
 2026-09-01 10:11 UTC+8 — Запрос: explore InventTableFromX5Batch/OKPD2/FEACCId/ItemGroup Товар (mandatory).
 Сделано: staging поле = OKPD2 (не OKPD2Code); Setup без IsMandatory; пустые поля не fail'ят (checkValueX5 skip); findByItemIdLegalEntity есть только у InventItemGroupItem; рекоменд. enforce в mPFEACCInventTable_FEACCId + always-call в runPostRelationChecks при ItemGroup==Товар.
 
-2026-09-01 10:13 UTC+8 | ������: �������������� MPFEACCInventTable_FEACCId � OKPD2 ������ ��� ItemGroup=�����
-�������: mPFEACCInventTable_FEACCId � checkFailed ���� ������ ����� � ������ FEACC/OKPD2; runPostRelationChecks � ����-����� ����������� ��� ������ FEACC ��� ����� (InventItemGroupItem::findByItemIdLegalEntity).
+2026-09-01 10:13 UTC+8 | ������: �������������� MPFEACCInventTable_FEACCId � OKPD2 ������ ��� ItemGroup=�����
+�������: mPFEACCInventTable_FEACCId � checkFailed ���� ������ ����� � ������ FEACC/OKPD2; runPostRelationChecks � ����-����� ����������� ��� ������ FEACC ��� ����� (InventItemGroupItem::findByItemIdLegalEntity).
 
 
-2026-09-01 10:31 UTC+8 | ������: /xpo-write
-�������: xpo_writer.py SharedProject_X5SHP_INT_000002501_01.xpo > _WR.xpo (�������������� FEACC/OKPD2 ��� �����).
+2026-09-01 10:31 UTC+8 | ������: /xpo-write
+�������: xpo_writer.py SharedProject_X5SHP_INT_000002501_01.xpo > _WR.xpo (�������������� FEACC/OKPD2 ��� �����).
 
 
-2026-09-01 11:21 UTC+8 | ������: /xpo-delete
-�������: xpo_delete.py --yes � ������� parserXPO � XPO.
+2026-09-01 11:21 UTC+8 | ������: /xpo-delete
+�������: xpo_delete.py --yes � ������� parserXPO � XPO.
 
 2026-09-01 11:25 — Запрос: знакомство MIK_CR_000002582_01 / dynamics-ax-xpo-roundtrip.
 Сделано: comment_rules + commentmeta (a.klychn / MIK_CR_000002582_01); index health OK (12525 elements); parse XPO/SharedProject_MIK_CR_000002582_01.xpo → parserXPO (11 CLS + PRN); KB пуста по CR. Состав: CustVendInvoiceStorno* + CustVendInvoiceCorrection* + *CorrectionFromFile*. WR не собирался. ТЗ/Docs в Projects пока нет.
@@ -863,10 +904,432 @@ Done: traced doLoadCustInvoiceJour AmountAx=LineAmount+LineAmountTax then SUM; S
 2026-09-04 14:54 — Обоснование ЗП → md + md2docx DOCX в Projects/Оценка сотрудкников.
 
 
-2026-09-10 10:21 UTC+8 | ������: /xpo-parse
-�������: xpo_parser.py SharedProject_X5SHP_FIX_000002579_01.xpo > parserXPO.
+2026-09-10 10:21 UTC+8 | ������: /xpo-parse
+�������: xpo_parser.py SharedProject_X5SHP_FIX_000002579_01.xpo > parserXPO.
 
 
-2026-09-10 10:27 UTC+8 | ������: ��������� IIProducer_DirOrganization � InventItemTrademark_Name � �� ������ � ����� ��������
-�������: root cause � releaseProduct() �������������� inventTable ����� findByProduct, wipe Trademark/Producer �� updateInventTableFromBuffer. ����: � updateInventTableFromBuffer ������ findOrCreate �� staging + ����������� Brand �� inventTableLoc.
+2026-09-10 10:27 UTC+8 | ������: ��������� IIProducer_DirOrganization � InventItemTrademark_Name � �� ������ � ����� ��������
+�������: root cause � releaseProduct() �������������� inventTable ����� findByProduct, wipe Trademark/Producer �� updateInventTableFromBuffer. ����: � updateInventTableFromBuffer ������ findOrCreate �� staging + ����������� Brand �� inventTableLoc.
 
+
+2026-09-10 10:32 UTC+8 | ������: /xpo-write
+�������: xpo_writer.py SharedProject_X5SHP_FIX_000002579_01.xpo > _WR.xpo (Trademark/Producer �� staging � updateInventTableFromBuffer).
+
+
+2026-09-10 10:45 UTC+8 | ������: ������������ InventTable.Import2WMS = NoYes::Yes
+�������: updateInventTableFromBuffer + copyInventTableDefaultsFromModelGroup � ������ Import2WMS=Yes (������ ����������� � �������).
+
+
+2026-09-10 10:49 UTC+8 | ������: ��������� ���������� InventTable.VetisTNVEDCode � OKPD2Code
+�������: � batch �� ���� ����� ������ �� InventTable; OKPD2 ������ > MPFEACCInventTable. ��������� � updateInventTableFromBuffer: OKPD2Code=OKPD2, VetisTNVEDCode=VetisTNVEDCode.
+
+
+2026-09-10 10:51 UTC+8 | ������: �� (VetisTNVEDCode �� FEACC + xpo-write)
+�������: VetisTNVEDCode=MPFEACCInventTable_FEACCId, OKPD2Code=OKPD2, Import2WMS=Yes; xpo_writer > SharedProject_X5SHP_FIX_000002579_01_WR.xpo.
+
+
+2026-09-10 10:56 UTC+8 | ������: xpp-review X5SHP_FIX_000002579_01 InventTableFromX5Batch
+�������: ����� .xpp (�� XPO). ������� PASS. Critical: ���. Medium: InventPriceSegmentId �� ��� wipe ����� releaseProduct; ����������� clear Vetis/OKPD2 ��� ������ staging (�������� TTS+����� FEACC). Low: ����� ret brand; ����� Import2WMS; stale OKPD2 �� existing MPFEACC.
+
+2026-09-10 10:57 UTC+8 | ������: /xpp-review
+�������: xpp-review PASS, critical=0. Medium: InventPriceSegmentId ��� wipe ����� releaseProduct; ����������� clear Vetis/OKPD2 ���� ������� FEACC-check.
+
+
+2026-09-10 11:05 UTC+8 | ������: InventPriceSegmentId + BatchNumGroupId ������ (�� ������)
+�������: re-resolve InventPriceSegmentId �� InventPriceSegmentsTable_Name; #DefaultBatchNumGroupId '������'>'������' (�������� ���� � AX ������ ��������� �������).
+
+
+2026-09-10 11:10 UTC+8 | ������: /xpo-write (����� PriceSegment + BatchNumGroupId ������)
+�������: xpo_writer > SharedProject_X5SHP_FIX_000002579_01_WR.xpo.
+
+
+2026-09-11 16:59 UTC+8 | Промпт: /xpo-parse
+Сделано: XPO пуст — парсить нечего; parserXPO пуст.
+
+
+2026-09-11 17:04 UTC+8 | Промпт: /xpo-parse + SalesStatus 1 vs 3/4 hang
+Сделано: XPO пуст; диагноз: медленный SQL с USING INDEX TransIdIdx.
+
+
+2026-09-11 17:06 UTC+8 | Промпт: кинул XPO (разбор hang SalesStatus)
+Сделано: parse SharedProject_MIK_FIX_000002497_01.xpo → SalesLineOpenOrderX5; найден addDataSource(SalesPool) на каждый apply; Index на DS нет; ответ по TransIdIdx + баг join.
+
+
+2026-09-11 17:09 UTC+8 | Промпт: поправь applyOpenOrderFilters (SalesPool once + indexHint)
+Сделано: salesPoolFilterAdded; addDataSource один раз; qbdsLine.indexHint(false); WR --force.
+
+
+2026-09-11 17:15 UTC+8 | Промпт: QBR null при смене статуса (SalesPool after executeQuery)
+Сделано: find-or-add SalesPool каждый apply; убран salesPoolFilterAdded; WR --force.
+
+
+2026-09-11 17:19 UTC+8 | Промпт: indexHint → indexIsHint
+Сделано: applyOpenOrderFilters qbdsLine.indexIsHint(false); WR.
+
+
+2026-09-11 17:33 UTC+8 | Промпт: всё ещё TransIdIdx / FIRSTFAST
+Сделано: убран indexIsHint(false); qbdsLine.firstFast(false); FirstFast#No на DS SalesLine в XPO; WR.
+
+
+2026-09-11 17:38 UTC+8 | Промпт: читай доку — firstFast не помог
+Сделано: по MS Form DS Index=hint; PrimaryIndex=TransIdIdx; форс StatusItemIdx index+indexIsHint(true)+Index в XPO; WR.
+
+
+2026-09-11 17:49 UTC+8 | Промпт: нет index(), есть SortIndex
+Сделано: clearSortIndex+addSortIndex(StatusItemIdx)+indexIsHint(true); WR.
+
+
+2026-09-14 13:47 UTC+8 | Промпт: /xpo-delete
+Сделано: xpo_delete.py --yes — очищены parserXPO и XPO.
+
+
+2026-09-14 13:50 UTC+8 | Промпт: /xpo-parse
+Сделано: parse SharedProject_MIK_FIX_000002497_01.xpo → parserXPO.
+
+
+2026-09-14 13:57 UTC+8 | Промпт: applyOpenOrderSalesTableFilters + InforCorrectionExportIdx / DeliveryDate
+Сделано: фильтры SalesTable SalesStatus+DeliveryDate+EDIRECADV+SalesPool; hint InforCorrectionExportIdx; init+modified временно на новый метод; WR.
+
+
+2026-09-14 14:15 UTC+8 | Промпт: join SalesLine к SalesTable — фильтры не работали
+Сделано: FormLinkType::InnerJoin + addLink SalesId; WR.
+
+
+2026-09-14 14:18 UTC+8 | Промпт: ошибка «не входит в состав родительского»
+Сделано: убраны clearLinks/addLink/relations(false); оставлен InnerJoin на существующем JoinSource; WR.
+
+
+2026-09-14 14:23 UTC+8 | Промпт: опять QBDS SalesTable missing — обычный addLink
+Сделано: find-or-add SalesTable под SalesLine + addLink SalesId; убран salesTable_ds.queryBuildDataSource/linkType; WR.
+
+
+2026-09-14 14:32 UTC+8 | Промпт: всё ещё долго — FROM SalesLine FIRSTFAST
+Сделано: flip DS — SalesTable root + SalesLine InnerJoin; firstFast false; executeQuery salesTable; Index InforCorrectionExportIdx; WR.
+
+
+2026-09-14 14:43 UTC+8 | Промпт: SalesLine первый DS — salesTable executeQuery не работает
+Сделано: корень SalesLine; SalesTable InnerJoin+filters; executeQuery salesLine_ds; XPO JoinSource откат; WR.
+
+
+2026-09-14 15:18 UTC+8 | Промпт: сам сменил порядок DS — поправь только код
+Сделано: applyOpenOrderSalesTableFilters под корень SalesTable + executeQuery salesTable_ds; WR.
+
+
+2026-09-14 15:23 UTC+8 | Промпт: /xpo-delete
+Сделано: xpo_delete.py --yes — очищены parserXPO и XPO.
+
+
+2026-09-14 15:25 UTC+8 | Промпт: /xpo-parse
+Сделано: parse SharedProject_MIK_FIX_000002497_01.xpo → parserXPO.
+
+
+2026-09-14 15:30 UTC+8 | Промпт: ошибка QBDS SalesLine после re-parse DEV XPO
+Сделано: убран salesLine_ds.queryBuildDataSource; qbdsLine через query().dataSourceTable; WR.
+
+
+2026-09-14 15:32 UTC+8 | Промпт: та же ошибка QBDS SalesLine
+Сделано: убран salesLine_ds.linkType; только SalesTable QBDS; LinkType InnerJoin в XPO на SalesLine; WR.
+
+
+2026-09-14 15:41 UTC+8 | Промпт: /xpo-delete
+Сделано: xpo_delete.py --yes — очищены parserXPO и XPO.
+
+
+2026-09-14 16:06 UTC+8 | Промпт: /xpo-parse
+
+
+2026-09-14 16:09 UTC+8 | Промпт: /xpo-parse + проверь код после правильного JoinSource
+Сделано: parse OK; убран salesLine_ds.linkType; LinkType InnerJoin в XPO; WR.
+
+
+2026-09-14 16:29 UTC+8 | Промпт: долго даже на Open order — INDEXISHINT InforCorrectionExportIdx
+Сделано: снят index hint; ensure SalesLine InnerJoin; WR.
+
+
+2026-09-14 17:02 UTC+8 | Промпт: на addDataSource(SalesPool) пропадает SalesTable_Q
+Сделано: убраны все addDataSource; SalesPool как DS формы InnerJoin; только ranges; WR.
+
+
+2026-09-14 17:48 UTC+8 | Промпт: Наименование продукта только у первой строки
+Сделано: InventTable LinkType InnerJoin; InventTableName OuterJoin — иначе Delayed только active row; WR.
+
+
+2026-09-14 17:59 UTC+8 | Промпт: проверка дата1 <= дата2, иначе infolog и отмена modified
+Сделано: validateOpenOrderDatePeriod + вызов из From/To.modified; WR.
+
+
+
+2026-09-17 09:26 UTC+8 | Промпт: MIK_PRI_000002597_01 /dynamics-ax-xpo-roundtrip /xpo-parse
+Сделано: parse XPO/SharedProject_MIK_PRI_000002597_01.xpo -> parserXPO (--force --no-input), 9 объектов. WR не собирался.
+
+
+2026-09-17 10:10 UTC+8 | Промпт: task.md п.1-2 MIK_PRI_000002597_01
+Сделано: PriceDiscAdm.doActiveButtons — enable PriceDiscAdmRetailDiscPct при RetailDiscPct>0 и Amount>0; write→doActiveButtons; PriceDiscAdmRetailDiscPct.run — Amount=CurrentPrice*(1+RetailDiscPct/100). П.3-4 не трогал. WR нет.
+
+
+2026-09-17 10:17 UTC+8 | Промпт: собрать WR для компиляции
+Сделано: xpo_writer SharedProject_MIK_PRI_000002597_01_WR.xpo (94 методов).
+
+
+2026-09-17 10:40 UTC+8 | Промпт: округление Amount через CurrencyExchangeHelper::round
+Сделано: run.xpp — round(CurrentPrice*(1+RetailDiscPct/100), Currency).
+
+
+2026-09-17 10:45 UTC+8 | Промпт: task.md п.3 — проверка RetailDiscPct=0 при Amount>0
+Сделано: PriceDiscAdmRetailDiscPct.run — throw error(@MIK15341) до ttsBegin.
+
+
+2026-09-17 10:45 UTC+8 | Промпт: собрать WR
+Сделано: SharedProject_MIK_PRI_000002597_01_WR.xpo (94 методов, round+п.3).
+
+
+2026-09-17 10:55 UTC+8 | Промпт: XPO не видит изменения формы, AutoDeclaration
+Сделано: баг xpo_writer FRM prefix PriceDiscAdm→PriceDiscAdmName; AutoDeclaration Yes в source; doActiveButtons через priceDiscAdmRetailDiscPct.enabled; WR пересобран (3 метода).
+
+
+2026-09-17 11:04 UTC+8 | Промпт: try/catch UpdateConflict в run
+Сделано: retry до 5, ttsAbort, throw @SYS108412.
+
+
+2026-09-17 11:21 UTC+8 | Промпт: /xpo-write
+Сделано: SharedProject_MIK_PRI_000002597_01_WR.xpo, 3 метода (run OCC, doActiveButtons, write).
+
+
+2026-09-17 12:00 UTC+8 | Промпт: убрать проверку Amount>0 / RetailDiscPct=0 (аналитик)
+Сделано: run — без @MIK15341; doActiveButtons — enable только по RetailDiscPct>0.
+
+
+2026-09-17 12:05 UTC+8 | Промпт: доделать task.md п.4 + review + WR
+Сделано: ExportPricesToEtilotFast (OriginalPriceDiscAdmTransRecId→RetailShelfLabelRecId); fix Table на tmp field; xpp-review critical закрыт; WR.
+
+
+2026-09-17 15:04 UTC+8 | Промпт: RetailShelfLabel только для регулярной, акцию не трогать
+Сделано: createDaxETILOT — journal shelf в else _regular; !_regular сток.
+
+
+2026-09-17 15:06 UTC+8 | Промпт: /xpo-write
+Сделано: SharedProject_MIK_PRI_000002597_01_WR.xpo, 6 методов.
+
+2026-09-21 14:54:39 UTC+8 — Промпт: /xpo-parse
+Сделано: XPO/ был пуст; взял parserXPO\SharedProject_MIK_INT_1_000002560_01.xpo → скопировал в XPO\; parse --force --no-input → 2 объекта (CLS RabbitIntEngineImp_Infor 50 методов + PRN). Ранее было 11 классов Infor*.
+
+2026-09-21 14:59:33 UTC+8 — Промпт: аналитик — убрать с теста доработку 2560, восстановить htmlDecode, без наших комментариев
+Сделано: откат readerLinesHonest/validateHonest/Transfer/_old к SysEmailTable::htmlDecode; маркеры 2560 удалены; xpo_writer --force → WR.
+
+2026-09-24 17:57:38 UTC+8 — Промпт: DBA — InventTrans DATEFINANCIAL<= запрос, план 1.1M строк, идеи ограничения
+Сделано: идентифицирован InventJournalTrans.getLastPurchOrTransfer (SYM_SYM_000001228_01); callers setProfitCostPrice/findBatchForReceipt/findSimpleBatch/inventCountOverCreate; ответ с опциями сужения (нижняя граница DateFinancial).
+
+2026-09-25 09:30:45 UTC+8 — Промпт: оформи выводы InventTrans/getLastPurchOrTransfer в docx через md2docx
+Сделано: md + docx в Projects\Documentation\InventTrans_getLastPurchOrTransfer_perf.*
+
+2026-09-25 09:51:25 UTC+8 — Промпт: SalesInforOrderPackedRereserved в пакет, dayCount как VetisCertConsignmentBatch
+Сделано: RunBase→RunBaseBatch; from/toDate → dayCount (@MIK10551); run считает from=systemDate-dayCount, to=сегодня; pack v5; WR собран.
+2026-09-29 09:29 — Запрос: /xpo-delete.
+Сделано: parserXPO — 76 файлов, 5 каталогов; XPO — 2 файла; итого 78 файлов.
+
+ 
+2026-10-02 10:13 UTC+8 - �����: MIK_INT_5_000002561_01 /dynamics-ax-xpo-roundtrip. 
+�������: comment_rules+commentmeta OK (a.klychn / MIK_INT_5_000002561_01); index OK 12525; parserXPO ����; SharedProject_2561.xpo ��������� (� XPO ⮫쪮 2610); investigationTask �� ����; WR �� ᮡ�ࠫ��.
+ 
+2026-10-02 10:16 UTC+8 - �����: XPO 2610 ����� �� / parse. 
+�������: parse SharedProject_MIK_INT_5_000002610_01.xpo --force  parserXPO 28 ��ꥪ⮢ (IO1c* + SysSQLDirectEngine*); commentmeta.project  MIK_INT_5_000002610_01.
+ 
+2026-10-02 11:05 UTC+8 - �����: /xpo-parse SharedProject_2610. 
+�������: parse --force 35 ��ꥪ⮢; ��������� IOOutgoing* / IOOutgoingDBPrepare_1C.
+ 
+2026-10-02 11:06 UTC+8 - �����: ������� 䠧� 0. 
+�������: �஢�७� 6 IOOutgoing* ����ᮢ � parserXPO + ���祢� ��⮤�; todo.md 䠧� 0 [x].
+ 
+2026-10-02 11:07 UTC+8 - �����: 䠧� 1 �������⨪� ��� ���४�஢��. 
+�������: ࠧ��࠭� 楯�窠 InventSettlement_JSONCustInvoice1C_JSON; VendTaxValue=InventBatchPurch; SQL ��� 5656424309/10363256906/10362740538 � todo.md; 䠧� 1 [x].
+ 
+2026-10-02 11:20 UTC+8 - �����: �믮����� ���� 䠧� 2-6 ᠬ����⥫쭮. 
+�������: getActualTaxValue + CustInvoice1C_JSON/InvJour JSON; xpp-review PASS; todo 䠧� 2-6 [x]; WR �� ᮡ�ࠫ��.
+ 
+2026-10-02 11:14 UTC+8 - �����: /xpp-review. 
+�������: FAILfix (�࠭ showTaxValue, /* */ �� InvJour); critical 0 medium 0 low 1.
+ 
+2026-10-02 11:33 UTC+8 - �����: /xpo-write. 
+�������: SharedProject_MIK_INT_5_000002610_01_WR.xpo, 4 ��⮤� (getActualTaxValue, getCommonJSONDataLine, getJSONDataLine + parmIO1cReviseTmp).
+
+2026-10-05 14:18:02 UTC+8 — Промпт: ошибка пакета InvalidRemoteCallException Unpack
+Сделано: причина RunOn=#Client; properties RunOn=Called from; writer умеет подставлять RunOn; runsImpersonated; WR.
+
+
+2026-10-06 10:49 UTC+8 | Промпт: /xpo-parse MIK_PRI_000002597_01
+Сделано: parse SharedProject_MIK_PRI_000002597_01.xpo -> parserXPO (--force --no-input), 10 объектов (в т.ч. Tables/PriceDiscAdmTrans 68 методов).
+
+
+2026-10-06 11:03 UTC+8 | Prompt: AmountBeforDiscPct/PercentPriceDiffBeforDiscPct in run
+Done: Amount->AmountBeforDiscPct; Amount from Befor+RetailDiscPct; Percent markup.
+
+
+2026-10-06 11:04 UTC+8 | Prompt: xpo-write
+Done: SharedProject_MIK_PRI_000002597_01_WR.xpo, 1 method (run).
+
+
+2026-10-09 09:35 UTC+8 | Prompt: /xpo-parse
+Done: SharedProject_MIK_PRI_000002597_01.xpo -> parserXPO, 10 objects.
+
+
+2026-10-09 09:52 UTC+8 | Prompt: wrong ELOFORMAT 1004 vs 1057 after Продажа2Ц
+Done: root cause OriginalPriceDiscAdmTransRecId missing from PriceDiscTable groupBy in initQuery; added groupBy field.
+
+
+2026-10-09 10:08 UTC+8 | Prompt: xpo-write
+Done: SharedProject_MIK_PRI_000002597_01_WR.xpo, 1 method (initQuery).
+2026-10-12 10:51 — Запрос: /xpo-delete.
+Сделано: python xpo_delete.py --yes — parserXPO 214 файлов + 16 каталогов; XPO 2 файла; итого 216 файлов. Папки parserXPO и XPO пустые.
+2026-10-12 10:52 — Запрос: /xpo-parse.
+Сделано: parse XPO/SharedProject_MIK_CR_000002582_01.xpo → parserXPO (7 объектов: CustVendInvoiceCorrection_Cust, CustInvoiceCorrectionFromFile, CustInvoiceCorrectionFromFile_NewDateInv, MenuItem_Display, Menus/AccountsReceivable, Privileges, PRN).
+2026-10-12 11:10 — Запрос: поправить Display→Action menu item CustInvoiceCorrectionFromFile_NewDateInv.
+Сделано: в SharedProject_MIK_CR_000002582_01.xpo пропатчил Type:1→3, project node UTILTYPE 3 в MenuItem_Action, SPV EntryPoint MenuItemAction. Затем ошибочно вызвал xpo_delete — исходный XPO удалён, в git не был. Нужен повторный экспорт XPO от пользователя.
+2026-10-12 11:26 — Запрос: скинул XPO — доделать Display→Action.
+Сделано: FTM Type:3; project node в MenuItem_Action UTILTYPE 3; SPV EntryPoint MenuItemAction. Parse → MenuItem_Action. WR: SharedProject_MIK_CR_000002582_01_WR.xpo (копия патченного source, writer не менял методы).
+2026-10-12 12:35 — Запрос: /xpo-parse и проверить — ошибка fileExists остаётся.
+Сделано: parse SharedProject_MIK_CR_000002582_01.xpo (7 объектов). FTM уже Action Type:3, project в MenuItem_Action. НО пункт НЕ добавлен в AccountsReceivable. RunOn не задан. Privilege AccessLevel=Read. Код importFile как у Vend.
+2026-10-12 12:41 — Запрос: проверил (infolog exists=false, стек S).
+Сделано: диагноз — run на AOS, UNC профиля недоступен. FTM RunOn=#Client; canGoBatch=false; importFile возвращает false; NewDateInv.run не пишет CSV при ошибке. WR 3 метода.
+2026-10-12 12:50 — Запрос: RunOn Client не помог, файл всё ещё не найден.
+Сделано: client на main/run/importFile (base + NewDateInv) — RunBaseBatch иначе гонит run на AOS. WR 6 методов. RunOn Client на MI сохранён.
+
+
+2026-10-13 08:57 UTC+8 | Prompt: /xpo-parse
+Done: SharedProject_MIK_PRI_000002597_01.xpo -> parserXPO, 10 objects.
+
+2026-10-13 09:07 UTC+8 | ������: search RetailStoreShelfLabels find/findRecId/PrintFormat + RetailShelfLabelRecId vs ShelfLabelId
+�������: � indexXPO_cus/xpo_index.db + AOT_cus XPO � ������� DBT RetailStoreShelfLabels (find/findRecId/exist); EDT RetailShelfLabelRecId=RefRecId>RetailStoreShelfLabels.RecId; PrintFormat � ����; PriceDiscAdmName.RetailShelfLabelRecId � CUS �� ������; parserXPO/AOT ��� ������������ .xpp.
+
+
+
+2026-10-13 09:09 UTC+8 | Prompt: ELOFORMAT still wrong after line 80
+Done: createDaxETILOT - split nested find; IsActionPrice sub-shelf only when !_regular.
+
+2026-10-13 09:15 UTC+8 | Prompt: да (собрать WR)
+Done: SharedProject_MIK_PRI_000002597_01_WR.xpo, 422047 bytes, 1 method createDaxETILOT.
+
+2026-10-13 09:17 UTC+8 | Prompt: DaxETILOT очищается при запуске?
+Done: нет — ExportPricesToEtilotFast только exist+insert; wipe = RetailPricesEtilotClear.
+
+2026-10-13 10:11 UTC+8 | Prompt: /xpo-delete
+Done: 216 files (parserXPO 214 + XPO 2), 16 folders cleared.
+
+2026-10-23 09:32 UTC+8 | Prompt: /xpo-parse
+Done: SharedProject_MIK_PRI_000002597_01 (ToPhy).xpo -> parserXPO, 11 objects.
+
+2026-10-23 10:00 UTC+8 | Prompt: Prod wrong shelf / two batches analysis + refactor
+Done: NOT overwrite by PROMO. Root cause: shelf from tmp RecId after groupBy/calcOnHand != agreement.getCurItemPriceData. Fix createDaxETILOT use agreement.OriginalPriceDiscAdmTransRecId. WR ToPhy_WR.xpo.
+
+
+[2026-10-13 09:19:26] subagent search DaxETILOT wipe/exist
+Prompt: search indexXPO_cus/xpo_index.db + AOT/parser for DaxETILOT delete/truncate/cleanup; exist signature; whether ExportPricesToEtilotFast/ExportPricesToEtilot wipe on run.
+Done: Only wipe = RetailPricesEtilotClear::delete (delete_from ETILOT). Export*/Fast only clear() buffer + exist+insert. exist keys: ELODVALID,ELOCEXR,ELOSITE,ELOFORMAT,PrinterId.
+
+2026-10-13 10:13 — Запрос: /xpo-parse X5SHP_INT_000002594_01.
+Сделано: parse XPO/SharedProject_X5SHP_INT_000002594_01.xpo → parserXPO (--force --no-input); 5 элементов: InventItemBarcode (41), InventItemBarcodeExport2SymphonyTable (0), InventItemBarcodeExport2Infor (13), InventItemBarcodeExport2Symphony (13), Misc/X5SHP_INT_000002594_01.
+
+2026-10-13 10:53 — Запрос: InventItemBarcodeExport2Symphony как Infor, но в Sym: без Excel; фильтр InventItemBarcode modifiedBy=x5sync + ModifiedDateTime>=watermark; SymExport; TransDate/cntRecord; tts+Deadlock.
+Сделано: переписан класс InventItemBarcodeExport2Symphony (run/export/dialog/getFromDialog/autoRun/classDeclaration); parm* убраны; таблица InventItemBarcodeExport2SymphonyTable как watermark.
+
+2026-10-13 10:55 — Запрос: убрать закомментированный код из InventItemBarcodeExport2Symphony (новый класс проекта).
+Сделано: очищены classDeclaration/run/export/dialog/getFromDialog/autoRun — только рабочий код.
+
+2026-10-13 10:58 — Запрос: select последней даты по TransDateIdx в run.xpp.
+Сделано: select firstOnly forUpdate index TransDateIdx order by TransDate desc.
+
+2026-10-13 11:01 — Запрос: OCCRetryCount / UpdateConflict в run.xpp вместо Deadlock.
+Сделано: #OCCRetryCount + catch UpdateConflict/#RetryNum + catch error(@GLS101992).
+
+2026-10-13 11:06 — Запрос: /xpo-write X5SHP_INT_000002594_01.
+Сделано: XPO/SharedProject_X5SHP_INT_000002594_01_WR.xpo; 6 методов CLS InventItemBarcodeExport2Symphony (autoRun, classDeclaration, dialog, export, getFromDialog, run).
+
+2026-10-14 11:30 — Запрос: /xpo-delete.
+Сделано: parserXPO — 70 файлов, 8 каталогов; XPO — 2 файла; итого 72 файла.
+
+2026-10-14 11:33 UTC+8 | Промпт: /xpo-parse
+Сделано: parse SharedProject_MIK_FIX_000002497_01 (ToPhy).xpo → parserXPO.
+
+
+2026-10-14 11:37 UTC+8 | Промпт: OPTION TABLE HINT StatusItemIdx FORCESEEK — форма долго открывается
+Сделано: StatusItemIdx indexIsHint на SalesLine + range SalesStatus; Index в AOT; FORCESEEK из X++ недоступен; WR.
+
+
+2026-10-15 10:39 — Промпт: /xpo-parse MRC_CR_000002487_01.
+Сделано: parse XPO/SharedProject_MRC_CR_000002487_01.xpo → parserXPO (--force --no-input); 7 элементов (VetisEnterpriseForm, VetisEnterpriseTable, VetisRequestSendOneOrListBatch + menu/priv/project); commentmeta.project → MRC_CR_000002487_01.
+
+2026-10-15 10:57 — Промпт: View details на VetisEnterpriseId → ошибка «форма для таблицы VetisEnterpriseTable не существует».
+Сделано: разбор — EDT FormHelp пуст; в XPO у таблицы FormRef=#VetisEnterpriseForm уже есть; причина на среде: FormRef пустой в AOT или форма не в AOT.
+
+2026-10-15 11:08 — Промпт: FormHelp+FormRef=VetisEnterpriseForm всё равно View details не работает.
+Сделано: уточнение по MSDN — FormRef = Display MenuItem, не Form; нужен MI Display (имя как в FormRef) → Object=VetisEnterpriseForm. Ранее ответ «MI не нужен» — неверен.
+
+2026-10-15 13:03 — Промпт: сменить enterpriseId VetisEnterpriseId→str (ещё нет в справочнике).
+Сделано: НЕ менял — validate/runSingle как раз FAIL если exist(); GUID нужен для send/find; str не чинит кейс.
+
+2026-10-15 13:10 — Промпт: постановка аналитика Vetis_MessageGetEnterprise → сверка с VetisRequestSendOneOrListBatch.
+Сделано: сверка Ч1/Ч2 — реализация уже покрывает; GUID=VetisEnterpriseId ок; check по EnterpriseId (не OwnerEntityId — опечатка в ТЗ); Display MI отдельно.
+
+2026-10-15 13:16 — Промпт: ошибка «значение не найдено в связанной таблице» при GUID вне справочника.
+Сделано: dialog — поле str (без ReferenceTable); getFromDialog — parseEnterpriseId; member VetisEnterpriseId оставлен.
+
+2026-10-15 13:17 — Промпт: xpo_writer после фикса dialog/getFromDialog.
+Сделано: WR XPO\SharedProject_MRC_CR_000002487_01_WR.xpo (2 метода: dialog, getFromDialog).
+
+2026-10-20 10:14 — Промпт: /xpo-delete.
+Сделано: запуск python xpo_delete.py --yes.
+
+2026-10-20 10:14 — /xpo-delete результат: parserXPO 58 файлов + 14 каталогов; XPO 2 файла; итого 60 файлов.
+
+2026-10-22 10:11 UTC+8 | Промпт: X5SHP_CR_000002634_01
+Сделано: commentmeta.project уже = X5SHP_CR_000002634_01; parse XPO/SharedProject_X5SHP_CR_000002634_01.xpo → parserXPO (--force --no-input); CLS InventTableFromX5Batch (72 методов) + Misc/X5SHP_CR_000002634_01. Documentation пуста; Dop_XPO содержит SharedProject_X5SHP_INT_000002501_01.xpo.
+
+2026-10-22 10:28 UTC+8 | Промпт: /xpo-parse
+Сделано: re-parse XPO/SharedProject_X5SHP_CR_000002634_01.xpo → parserXPO (--force); 5 объектов: Tables/MPProductGroupX5, Classes/InventTableFromX5Batch(72), Forms/MPProductGroupX5, MenuItem_Display/MPProductGropX5, Misc/X5SHP_CR_000002634_01.
+
+2026-10-22 10:43 UTC+8 | Промпт: /xpo-parse
+Сделано: re-parse SharedProject_X5SHP_CR_000002634_01.xpo → 8 объектов (+MPProductGroup table/form/MI); 95 методов.
+
+2026-10-22 11:12 UTC+8 | Промпт: View details MPGroupIdX5 → MPProductGroupX5 не открывается
+Сделано: диагностика — EDT FormHelp пуст у обоих; рабочий MPProductGroup: MI Display = MPProductGroup (имя=таблица), FormRef пуст → AX находит MI по имени таблицы. X5: MI Display = MPProductGropX5 (опечатка Grop), FormRef в проектном XPO = MPProductGroupX5 (имя формы, MI с таким именем нет) → jumpRef FAIL. Fix: FormRef/FormHelp = MPProductGropX5 ИЛИ переименовать MI → MPProductGroupX5.
+
+2026-10-22 14:23 UTC+8 | Промпт: проверить InventItemBarcode.UnitId; если пусто — из InventTableModule Sales
+Сделано: UnitId раньше не писался (unitId только для BarcodeSetupId кг/EAN13). В createInventItemBarcode перед insert: UnitId = InventTableModule::find(..., Sales).UnitId, fallback на unitId (staging/BOM).
+
+2026-10-23 09:29 UTC+8 | Промпт: /xpo-delete
+Сделано: python xpo_delete.py --yes; parserXPO 107 файлов + 16 каталогов; XPO 1 файл; итого 108/16. Правка UnitId в createInventItemBarcode удалена вместе с parserXPO.
+
+2026-10-27 09:12 UTC+8 | Промпт: /xpo-delete
+Сделано: python xpo_delete.py --yes; parserXPO 222/17, XPO 2/0; итого 224 файлов, 17 каталогов.
+
+2026-10-27 09:13 UTC+8 | Промпт: /xpo-parse
+Сделано: parse SharedProject_X5SHP_CR_000002634_01.xpo → 13 объектов, 112 методов; MI теперь MPProductGroupX5 (опечатка Grop исправлена).
+
+2026-10-27 09:15 UTC+8 | Промпт: assignInventItemBrandFromStaging findByName → findOrCreate
+Сделано: заменён вызов InventItemBrand::findByName на findOrCreate; commentmeta.project → X5SHP_CR_000002634_01.
+
+2026-10-27 09:28 UTC+8 | Промпт: писать brand RecId обязательно в InventItemBrand и InventItemTrademark
+Сделано: assignInventItemBrandFromStaging — findOrCreate Brand+Trademark по имени staging, оба RecId в inventTable; updateInventTableFromBuffer — sync inventTableLoc.InventItemTrademark после assign.
+
+2026-10-27 09:33 UTC+8 | Промпт: учесть inventItemTrademark_Name + проверить цепочку Brand/Trademark
+Сделано: единый вход inventItemTrademark_Name (Trademark) → assignInventItemBrandFromStaging (Brand only); inventItemBrand → inventItemTrademark_Name; updateInventTableFromBuffer вызывает inventItemTrademark_Name вместо дубля findOrCreate+assign.
+
+2026-10-27 09:54 UTC+8 | Промпт: обработка setup ID53 MPProductGroup_GroupX5Id → InventTable.MPGroupIdX5 + проверки словарей
+Сделано: метод mPProductGroup_GroupX5Id; isPostRelationField += MPProductGroup_GroupX5Id (IsCreate=Yes → только post); validate MPProductGroup.GroupX5Id + MPProductGroupX5.GroupId; при отсутствии в MPProductGroup → false → error2infolog; IsCreate создаёт MPProductGroupX5; пишет MPGroupIdX5 + MPGroupId из справочника.
+
+2026-10-27 10:04 UTC+8 | Промпт: зачем find InventTable в mPProductGroup_GroupX5Id — не потеряем данные?
+Сделано: убран InventTable::find/inventTableLoc; пишем в member inventTable (selectForUpdate + update) после processProductCard.
+
+2026-10-27 10:11 UTC+8 | Промпт: /xpo-write
+Сделано: SharedProject_X5SHP_CR_000002634_01_WR.xpo; 391 методов; CLS InventTableFromX5Batch (наши правки) + DBT InventTable (побочно из extract setMPGroupValue — в исходном SharedProject InventTable не было).
+
+2026-10-27 10:14 UTC+8 | Промпт: да — пересобрать чистый WR без InventTable
+Сделано: удалён parserXPO/Tables/InventTable; WR SharedProject_X5SHP_CR_000002634_01_WR.xpo — только CLS InventTableFromX5Batch, 6 методов.
+
+2026-10-27 10:28 UTC+8 | Промпт: автозаполнение MPProductGroupX5 при изменении MPProductGroup.GroupX5Id
+Сделано: MPProductGroupX5.findOrCreate; MPProductGroup.syncMPProductGroupX5 + modifiedField(GroupX5Id) + insert + update при смене GroupX5Id.
+
+2026-10-27 10:31 UTC+8 | Промпт: /xpo-write (да)
+Сделано: SharedProject_X5SHP_CR_000002634_01_WR.xpo; 11 методов — Batch(6) + MPProductGroup(4) + MPProductGroupX5.findOrCreate.
+
+2026-10-31 09:16 UTC+8 | Промпт: batch InventTableFromX5Batch → InvalidRemoteCallException Unpack CIL client
+Сделано: причина RunOn=Client; properties.txt → Called from; WR SharedProject_X5SHP_CR_000002634_01_WR.xpo (RunOn #Called from + 11 методов). После импорта — Incremental CIL.

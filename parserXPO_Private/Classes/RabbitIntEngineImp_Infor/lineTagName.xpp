@@ -1,4 +1,0 @@
-public str lineTagName()
-{
-    return '';
-}

@@ -56,6 +56,11 @@ Thumbs.db
 # Состояние xpo_parser (дата последней проверки проекта)
 .xpo_parser_project_check
 
+# Временные скрипты/дампы
+_tmp*
+_tmp_*/
+*.bak
+
 # Локальные метаданные комментариев
 commentmeta.json
 investigationTask.md

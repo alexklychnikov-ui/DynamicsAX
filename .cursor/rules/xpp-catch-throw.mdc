@@ -1,0 +1,34 @@
+---
+description: X++ AX 2012 — в catch не использовать голый throw;
+globs: parserXPO/**/*.xpp
+alwaysApply: false
+---
+
+# X++ catch / throw (AX 2012)
+
+В блоках `catch` в `parserXPO/**/*.xpp` **запрещён** голый `throw;` — компилятор/рантайм AX 2012 даёт ошибку.
+
+**Вместо:**
+```xpp
+catch
+{
+    this.quitExcelApplication();
+    throw;
+}
+```
+
+**Использовать:**
+```xpp
+catch
+{
+    this.quitExcelApplication();
+    throw error('');
+}
+```
+
+или с явным текстом:
+```xpp
+throw error('Ошибка чтения файла Excel.');
+```
+
+Перед `throw error(...)` выполнять cleanup (закрытие Excel, `progressKill` и т.д.).

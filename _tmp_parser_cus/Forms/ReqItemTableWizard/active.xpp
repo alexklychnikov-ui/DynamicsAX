@@ -1,5 +1,0 @@
-public int active()
-{
-    element.updateInventTableLink(inventTableWithoutReqItem);
-    return super();
-}

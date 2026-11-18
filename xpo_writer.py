@@ -16,7 +16,13 @@ from typing import Dict, List, Optional, Tuple
 from datetime import datetime
 
 from xpo_parser import AOT_CATEGORY_DIRS
-from utils.xpo_form_sources import find_frm_source_block, frm_xpo_method_name, parse_frm_xpp_stem
+from utils.xpo_form_sources import (
+    find_form_root_source_block,
+    find_frm_source_block,
+    frm_xpo_method_name,
+    insert_form_root_source_block,
+    parse_frm_xpp_stem,
+)
 
 
 def _no_input_env() -> bool:
@@ -98,8 +104,10 @@ class XPOWriter:
                 continue
 
             props_file = element_dir / "properties.txt"
+            props_map = {}
             if props_file.exists():
-                element_type = self._get_element_type(props_file)
+                props_map = self._read_properties_map(props_file)
+                element_type = props_map.get("Type") or self._get_element_type(props_file)
             else:
                 element_type = self._infer_element_type_from_xpo(xpo_content, element_name)
                 if not element_type and list(element_dir.glob("*.xpp")):
@@ -117,20 +125,31 @@ class XPOWriter:
             element_info = self._find_element_in_xpo(xpo_content, element_name, element_type)
             if not element_info:
                 print("ВНИМАНИЕ: элемент {}:{} не найден в XPO.".format(element_type, element_name))
+                template_info = None
                 if self.no_input:
-                    print("no-input: пропуск добавления по шаблону.")
-                    continue
-                try:
-                    ans = input("Найден элемент {}:{}. Добавить его в шаблон? (0 = нет, иначе да): ".format(element_type, element_name)).strip()
-                except (EOFError, KeyboardInterrupt):
-                    print("\nПропуск.")
-                    continue
-                if ans == "0":
-                    continue
+                    template_info = self._resolve_auto_add_template(
+                        xpo_content, element_type, element_name
+                    )
+                    if not template_info:
+                        print("no-input: пропуск добавления по шаблону.")
+                        continue
+                else:
+                    try:
+                        ans = input(
+                            "Найден элемент {}:{}. Добавить его в шаблон? (0 = нет, иначе да): ".format(
+                                element_type, element_name
+                            )
+                        ).strip()
+                    except (EOFError, KeyboardInterrupt):
+                        print("\nПропуск.")
+                        continue
+                    if ans == "0":
+                        continue
                 if element_type not in self._TEMPLATE_TYPES:
                     print("Тип {} не поддерживается для добавления по шаблону. Пропуск.".format(element_type))
                     continue
-                template_info = self._find_any_element_of_type(xpo_content, element_type)
+                if not template_info:
+                    template_info = self._find_any_element_of_type(xpo_content, element_type)
                 if not template_info:
                     print("В шаблоне XPO не найден элемент типа {} для копирования. Пропуск.".format(element_type))
                     continue
@@ -149,10 +168,17 @@ class XPOWriter:
             
             # В одном элементе может быть несколько изменённых методов
             if element_key not in element_replacements:
+                element_content = element_info['content']
+                if element_type == 'CLS' and props_map.get('RunOn'):
+                    patched = self._apply_cls_runon(element_content, props_map['RunOn'])
+                    if patched != element_content:
+                        element_content = patched
+                        print("Свойство RunOn -> {} для CLS:{}.".format(props_map['RunOn'], element_name))
                 element_replacements[element_key] = {
                     'info': element_info,
-                    'content': element_info['content'],
-                    'methods': []
+                    'content': element_content,
+                    'methods': [],
+                    'props_changed': element_content != element_info['content'],
                 }
             
             # [removed corrupted comment]
@@ -201,10 +227,10 @@ class XPOWriter:
                 else:
                     print("Не удалось обновить метод {} в элементе {}:{}.".format(method_name, element_type, element_name))
         
-        # Оставляем только элементы, для которых есть изменённые методы
+        # Оставляем элементы с изменёнными методами или свойствами (RunOn и т.п.)
         elements_with_updates = {
             k: v for k, v in element_replacements.items()
-            if v['methods']
+            if v['methods'] or v.get('props_changed')
         }
 
         if not elements_with_updates and not new_elements_to_add:
@@ -229,6 +255,9 @@ class XPOWriter:
             xpo_content = xpo_content[:start] + new_content + xpo_content[end:]
             
             updated_count += len(methods)
+            if not methods and replacement_data.get('props_changed'):
+                updated_count += 1
+                print("Обновлены свойства элемента {}:{}.".format(element_info['type'], element_info['name']))
             for method_name in methods:
                 print("Обновлен метод {} в элементе {}:{}.".format(method_name, element_info['type'], element_info['name']))
 
@@ -244,10 +273,12 @@ class XPOWriter:
 
         # Имя выходного файла: <оригинал>_WR.xpo в том же каталоге
         output_file = self.xpo_file_path.parent / f"{self.xpo_file_path.stem}_WR.xpo"
-        
-        # Сохраняем XPO в исходной кодировке и с исходными переносами
-        output_content = self._apply_newline_style(xpo_content, self.xpo_newline)
-        with open(output_file, 'w', encoding=self.xpo_encoding, newline='') as f:
+
+        # AOT import (AX 2012 RU): cp1251, CRLF, без BOM — независимо от кодировки исходника
+        output_content = self._normalize_for_cp1251(
+            self._apply_newline_style(xpo_content, '\r\n')
+        )
+        with open(output_file, 'w', encoding='cp1251', newline='') as f:
             f.write(output_content)
         
         # Быстрая валидация структуры XPO
@@ -270,20 +301,36 @@ class XPOWriter:
     
     def _get_element_type(self, props_file: Path) -> Optional[str]:
         """Возвращает тип элемента (CLS/TAB/JOB/FRM) из properties.txt."""
-        try:
+        props = self._read_properties_map(props_file)
+        return props.get('Type')
+
+    def _read_properties_map(self, props_file: Path) -> Dict[str, str]:
+        """Читает properties.txt в словарь key -> value."""
+        props = {}
+        for enc in ('utf-8', 'cp1251'):
             try:
-                with open(props_file, 'r', encoding='utf-8') as f:
+                with open(props_file, 'r', encoding=enc) as f:
                     for line in f:
-                        if line.startswith('Type:'):
-                            return line.split(':', 1)[1].strip()
+                        if ':' not in line:
+                            continue
+                        key, value = line.split(':', 1)
+                        props[key.strip()] = value.strip()
+                return props
             except UnicodeDecodeError:
-                with open(props_file, 'r', encoding='cp1251') as f:
-                    for line in f:
-                        if line.startswith('Type:'):
-                            return line.split(':', 1)[1].strip()
-        except Exception:
-            pass
-        return None
+                continue
+            except Exception:
+                break
+        return props
+
+    def _apply_cls_runon(self, element_content: str, run_on: str) -> str:
+        """Подставляет RunOn в PROPERTIES класса (например Called from / Server / Client)."""
+        if not run_on:
+            return element_content
+        # В XPO: RunOn               #Called from
+        pattern = r'(RunOn\s+)#([^\r\n]+)'
+        replacement = r'\1#' + run_on
+        new_content, n = re.subn(pattern, replacement, element_content, count=1)
+        return new_content if n else element_content
 
     def _infer_element_type_from_xpo(self, content: str, element_name: str) -> Optional[str]:
         """Если properties.txt нет — определяет тип по наличию элемента в XPO (TAB/DBT, CLS, FRM, JOB)."""
@@ -357,7 +404,12 @@ class XPOWriter:
                         'name': element_name
                     }
             elif element_type == 'FRM':
-                if re.search(rf'FORM\s+#{re.escape(element_name)}', element_content):
+                # якорь конца имени: иначе PriceDiscAdm матчит FORM #PriceDiscAdmName
+                if re.search(
+                    rf'^\s*FORM\s+#{re.escape(element_name)}\s*$',
+                    element_content,
+                    re.MULTILINE | re.IGNORECASE,
+                ):
                     return {
                         'start': start_pos,
                         'end': end_pos,
@@ -379,6 +431,21 @@ class XPOWriter:
 
     # Типы элементов, для которых можно взять шаблон из XPO (дублировать блок)
     _TEMPLATE_TYPES = ('LS', 'TAB', 'DBT', 'FRM', 'JOB', 'MCR', 'ENU', 'EDT', 'SPV', 'MAP', 'QTY', 'CLS')
+
+    # no-input: явный шаблон для новых CLS, которых ещё нет в base XPO
+    _AUTO_ADD_CLS_TEMPLATE = {
+        'MPCheckMissingSalesMarksRabbitRunBase': 'MPRepairMissingSalesMarksRabbitRunBase',
+    }
+
+    def _resolve_auto_add_template(
+        self, content: str, element_type: str, element_name: str
+    ) -> Optional[Dict]:
+        if element_type != 'CLS':
+            return None
+        template_name = self._AUTO_ADD_CLS_TEMPLATE.get(element_name)
+        if not template_name:
+            return None
+        return self._find_element_in_xpo(content, template_name, element_type)
 
     def _find_any_element_of_type(self, content: str, element_type: str) -> Optional[Dict]:
         """
@@ -488,6 +555,11 @@ class XPOWriter:
 
     def _normalize_newlines(self, text: str) -> str:
         return text.replace('\r\n', '\n').replace('\r', '\n')
+
+    def _normalize_for_cp1251(self, text: str) -> str:
+        """Заменяет символы Unicode, отсутствующие в cp1251 (типично из UTF-8 XPO)."""
+        text = text.replace('\u2192', '->')
+        return text.encode('cp1251', errors='replace').decode('cp1251')
 
     def _apply_newline_style(self, text: str, newline_style: str) -> str:
         if newline_style == '\n':
@@ -616,7 +688,7 @@ class XPOWriter:
         """
         lines = code.split('\n')
         formatted_lines = []
-        empty_prefix = line_prefix.rstrip('#').rstrip() + '#' if '#' in line_prefix else '    #'
+        empty_prefix = (line_prefix.rstrip('#') + '#') if '#' in line_prefix else '    #'
         for line in lines:
             if not line.strip():
                 formatted_lines.append(empty_prefix)
@@ -630,6 +702,10 @@ class XPOWriter:
         """Возвращает блок SOURCE #methodName ... ENDSOURCE из элемента или None."""
         if element_type == "FRM" and "." in method_name:
             block = find_frm_source_block(element_content, method_name)
+            if block:
+                return block
+        if element_type == "FRM" and "." not in method_name:
+            block = find_form_root_source_block(element_content, method_name)
             if block:
                 return block
         source_pattern = rf'^\s*SOURCE\s+#{re.escape(method_name)}\s*(?:\r?\n)(.*?)^\s*ENDSOURCE'
@@ -711,6 +787,11 @@ class XPOWriter:
         """
         Вставляет новый блок SOURCE #methodName ... ENDSOURCE перед ENDMETHODS (для методов, которых ещё нет в XPO).
         """
+        if element_type == "FRM" and "." not in method_name:
+            formatted_code = self._format_code_for_xpo(method_code, "        #")
+            return insert_form_root_source_block(
+                element_content, method_name, formatted_code
+            )
         marker = '    ENDMETHODS'
         idx = element_content.rfind(marker)
         if idx < 0:
@@ -788,7 +869,7 @@ class XPOWriter:
             True, если структура выглядит корректной.
         """
         try:
-            with open(xpo_file, 'r', encoding='utf-8', errors='ignore') as f:
+            with open(xpo_file, 'r', encoding='cp1251', errors='strict') as f:
                 content = f.read()
             content = content.lstrip('\ufeff')
             if not content.startswith('Exportfile for AOT'):

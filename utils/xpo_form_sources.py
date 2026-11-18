@@ -263,6 +263,40 @@ def _find_source_block_naive(element_content: str, method_name: str) -> Optional
     return None
 
 
+def _slice_form_root_methods_section(element_content: str) -> Optional[str]:
+    """Блок `  METHODS` … `  ENDMETHODS` на уровне FORM (не контрол/datasource)."""
+    match = re.search(
+        r"^  METHODS\r?\n.*?\n^  ENDMETHODS",
+        element_content,
+        re.MULTILINE | re.DOTALL,
+    )
+    return match.group(0) if match else None
+
+
+def find_form_root_source_block(full_element: str, method_name: str) -> Optional[str]:
+    """SOURCE формы (element), не контрола/datasource/поля."""
+    section = _slice_form_root_methods_section(full_element)
+    if not section:
+        return None
+    return _find_source_block_naive(section, method_name)
+
+
+def insert_form_root_source_block(
+    element_content: str, method_name: str, formatted_code: str
+) -> Optional[str]:
+    """Вставляет SOURCE перед `  ENDMETHODS` корня формы."""
+    match = re.search(
+        r"^  METHODS\r?\n.*?\n(^  ENDMETHODS)",
+        element_content,
+        re.MULTILINE | re.DOTALL,
+    )
+    if not match:
+        return None
+    insert_at = match.start(1)
+    new_block = "      SOURCE #{}\n{}\n      ENDSOURCE\n".format(method_name, formatted_code)
+    return element_content[:insert_at] + new_block + element_content[insert_at:]
+
+
 def find_frm_source_block(full_element: str, file_stem: str) -> Optional[str]:
     parsed = parse_frm_xpp_stem(file_stem)
     xpo_name = frm_xpo_method_name(parsed)

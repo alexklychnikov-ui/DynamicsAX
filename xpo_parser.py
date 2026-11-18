@@ -55,7 +55,7 @@ def aot_folder_for_xpo_element(element_type: str, element_content: str) -> str:
         return "Macros"
     if et in ("DBE", "ENU"):
         return "BaseEnums"
-    if et == "EDT":
+    if et in ("EDT", "UTS"):
         return "ExtendedDataTypes"
     if et == "MNU":
         return "Menus"
@@ -305,6 +305,9 @@ class XPOParser:
             extends_match = re.search(r'Extends\s+#(\w+)', props_text)
             if extends_match:
                 properties['extends'] = extends_match.group(1)
+            runon_match = re.search(r'RunOn\s+#([^\r\n]+)', props_text)
+            if runon_match:
+                properties['RunOn'] = runon_match.group(1).strip()
         
         # Извлекаем все методы только из блока METHODS...ENDMETHODS
         methods = {}

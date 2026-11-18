@@ -18,6 +18,8 @@ ELEMENT_PATTERNS = {
     'ENU': r'ENUM\s+#(\w+)',
     'DBE': r'ENUMTYPE\s+#(\w+)',
     'EDT': r'EDT\s+#(\w+)',
+    # String/Int/... EDT в слое CUS часто как ***Element: UTS / USERTYPE
+    'UTS': r'USERTYPE\s+#(\w+)',
     'SPV': r'PRIVILEGE\s+#(\w+)',
     'FTM': r'MENUITEM\s+#(\w+)',
     'MNU': r'MENU\s+#(\w+)',
