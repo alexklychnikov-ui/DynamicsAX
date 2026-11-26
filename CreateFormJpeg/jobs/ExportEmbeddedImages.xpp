@@ -1,0 +1,308 @@
+// a.klychn 23.11.2026 FormDesing
+// Выгрузка EmbeddedResource (NormalImage) из Ax32.exe → CreateFormJpeg\icons\<id>.png
+// AOT → Jobs → New → вставить → Open (на клиенте AX).
+//
+// exportMode:
+//   0 = все валидные 1..Max (долго, тысячи png) → outDir\all\
+//   1 = ID из idListFile (PurchTable-шаблон) → outDir\
+//   2 = CUS Forms Style=DetailsFormTransaction|ListPage → Unique NormalImage
+//       FormBuild*Control.normalImage + MenuFunction.image (без AOTgetProperty)
+//       → outDir\ + cus_dft_listpage_ids.txt
+
+static void ExportEmbeddedImages(Args _args)
+{
+    #Define.MaxNumOfResources(60000)
+
+    // локально (если AX на той же машине):
+    // FilePath            outDir = @"C:\Python\Projects\DynamicsAX\CreateFormJpeg\icons";
+    // Filename            idListFile = @"C:\Python\Projects\DynamicsAX\CreateFormJpeg\icons\purchtable_normalimage_ids.txt";
+    FilePath            outDir = @"\\slata.com\user\profiles\a.klychnikov\Documents\Проекты\Мои\Analisis\CreateFormJpeg\icons";
+    Filename            idListFile = @"\\slata.com\user\profiles\a.klychnikov\Documents\Проекты\Мои\Analisis\CreateFormJpeg\icons\purchtable_normalimage_ids.txt";
+    Filename            scanListFile;
+    int                 exportMode = 2;
+    int                 i, id, noOfRes, lineCount, formCount, matchedForms;
+    int                 a[,1];
+    Image               image;
+    str                 line;
+    str                 defaultIds;
+    str                 formName;
+    str                 listTxt;
+    Set                 idSet = new Set(Types::Integer);
+    SetIterator         it;
+    FileIOPermission    permission;
+    InteropPermission   interopPerm;
+    System.String[]     netLines;
+    UtilElements        utilElements;
+    Form                form;
+    FormBuildDesign     design;
+    FormStyle           formStyle;
+
+    // NormalImage: str или ImageRes — всегда через strFmt
+    void addImageId(str _img)
+    {
+        int imgId = str2int(strLRTrim(_img));
+        if (imgId)
+        {
+            idSet.add(imgId);
+        }
+    }
+
+    void addImageAny(anytype _img)
+    {
+        addImageId(strFmt("%1", _img));
+    }
+
+    void collectFromMenuItem(MenuItemName _miName, MenuItemType _miType)
+    {
+        MenuFunction mf;
+        if (!_miName)
+        {
+            return;
+        }
+        mf = new MenuFunction(_miName, _miType);
+        addImageAny(mf.normalImage());
+    }
+
+    // Как в CUS InventTableFromX5Batch.callRelationCheck:
+    // classHasMethod + DictClass.callObject(methodName, obj)
+    void collectMenuItemImageFromCtrl(Object _ctrl)
+    {
+        DictClass       dc;
+        ClassId         cid;
+        MenuItemName    miName;
+        MenuItemType    miType = MenuItemType::Display;
+
+        if (!_ctrl)
+        {
+            return;
+        }
+        cid = classIdGet(_ctrl);
+        if (!cid || !classHasMethod(cid, identifierStr(menuItemName)))
+        {
+            return;
+        }
+        dc = new DictClass(cid);
+        miName = dc.callObject(identifierStr(menuItemName), _ctrl);
+        if (classHasMethod(cid, identifierStr(menuItemType)))
+        {
+            miType = dc.callObject(identifierStr(menuItemType), _ctrl);
+        }
+        collectFromMenuItem(miName, miType);
+    }
+
+    void collectFromBuildControl(FormBuildControl _ctrl)
+    {
+        FormBuildMenuButtonControl       menuBtn;
+        FormBuildDropDialogButtonControl dropBtn;
+        FormBuildButtonControl           btn;
+        int                              c, n;
+
+        if (!_ctrl)
+        {
+            return;
+        }
+
+        // узкие типы раньше ButtonControl (наследование)
+        if (_ctrl is FormBuildMenuButtonControl)
+        {
+            menuBtn = _ctrl as FormBuildMenuButtonControl;
+            addImageAny(menuBtn.normalImage());
+        }
+        else if (_ctrl is FormBuildDropDialogButtonControl)
+        {
+            dropBtn = _ctrl as FormBuildDropDialogButtonControl;
+            addImageAny(dropBtn.normalImage());
+            // menuItemType() у DropDialog нет — иконка с самой кнопки
+        }
+        else if (_ctrl is FormBuildButtonControl)
+        {
+            // MenuItemButton / CommandButton — NI на кнопке + при наличии menuItemName на MenuItem
+            btn = _ctrl as FormBuildButtonControl;
+            addImageAny(btn.normalImage());
+            collectMenuItemImageFromCtrl(btn);
+        }
+
+        n = _ctrl.controlCount();
+        for (c = 1; c <= n; c++)
+        {
+            collectFromBuildControl(_ctrl.controlNum(c) as FormBuildControl);
+        }
+    }
+
+    void collectFromDesign(FormBuildDesign _design)
+    {
+        int c, n;
+        if (!_design)
+        {
+            return;
+        }
+        n = _design.controlCount();
+        for (c = 1; c <= n; c++)
+        {
+            collectFromBuildControl(_design.controlNum(c) as FormBuildControl);
+        }
+    }
+
+    // UNC + кириллица: System.IO
+    interopPerm = new InteropPermission(InteropKind::ClrInterop);
+    interopPerm.assert();
+
+    if (exportMode == 0)
+    {
+        outDir = outDir + @"\all";
+    }
+
+    System.IO.Directory::CreateDirectory(outDir);
+    scanListFile = outDir + @"\cus_dft_listpage_ids.txt";
+
+    if (exportMode == 1)
+    {
+        if (!System.IO.File::Exists(idListFile))
+        {
+            defaultIds =
+                "1083\r\n2631\r\n2632\r\n3462\r\n3488\r\n10001\r\n10009\r\n10017\r\n10036\r\n10040\r\n" +
+                "10099\r\n10121\r\n10156\r\n10197\r\n10430\r\n10431\r\n10432\r\n10433\r\n10434\r\n10440\r\n" +
+                "10442\r\n10454\r\n10474\r\n10498\r\n10534\r\n10593\r\n10602\r\n10604\r\n10610\r\n10612\r\n" +
+                "10639\r\n10647\r\n10664\r\n10665\r\n10667\r\n10673\r\n10675\r\n10687\r\n10694\r\n10698\r\n" +
+                "10703\r\n10704\r\n10707\r\n10725\r\n10729\r\n10731\r\n10733\r\n10738\r\n10739\r\n10772\r\n" +
+                "10793\r\n10796\r\n10819\r\n10827\r\n10831\r\n10832\r\n10837\r\n10859\r\n10874\r\n10915\r\n" +
+                "10932\r\n11032\r\n11046\r\n11092\r\n11118\r\n11134\r\n11135\r\n11229\r\n11373\r\n11400\r\n" +
+                "11421\r\n11437\r\n11438\r\n12132\r\n12133\r\n12134\r\n12138\r\n12198\r\n12203\r\n12239\r\n" +
+                "12269\r\n12304\r\n12310\r\n12313\r\n12380\r\n12422\r\n12429\r\n12430\r\n12439\r\n12489\r\n" +
+                "12518\r\n12519\r\n12545\r\n12723\r\n12796\r\n12830\r\n";
+            System.IO.File::WriteAllText(idListFile, defaultIds);
+            info(strFmt("Создан список ID: %1", idListFile));
+        }
+
+        netLines = System.IO.File::ReadAllLines(idListFile);
+        lineCount = netLines.get_Length();
+        for (i = 0; i < lineCount; i++)
+        {
+            line = strLRTrim(netLines.GetValue(i));
+            if (line)
+            {
+                id = str2int(line);
+                if (id)
+                {
+                    idSet.add(id);
+                }
+            }
+        }
+    }
+    else if (exportMode == 2)
+    {
+        while select Name from utilElements
+            group by Name
+            where utilElements.RecordType == UtilElementType::Form
+               && utilElements.UtilLevel == UtilEntryLevel::cus
+        {
+            formCount++;
+            formName = utilElements.Name;
+
+            try
+            {
+                form = new Form(formName);
+                design = form.design();
+            }
+            catch (Exception::Error)
+            {
+                continue;
+            }
+
+            if (!design)
+            {
+                continue;
+            }
+
+            formStyle = design.style();
+            if (formStyle != FormStyle::DetailsFormTransaction
+                && formStyle != FormStyle::ListPage)
+            {
+                continue;
+            }
+
+            matchedForms++;
+            collectFromDesign(design);
+
+            if (matchedForms mod 25 == 0)
+            {
+                info(strFmt("CUS DFT/ListPage: форм %1, unique images %2 (скан %3)",
+                    matchedForms, idSet.elements(), formCount));
+            }
+        }
+
+        // NI только на MenuItem (PurchCopy*): FormBuildButtonControl.menuItemName
+        // через DictClass часто не виден — добор напрямую MenuFunction
+        collectFromMenuItem(menuitemdisplaystr(PurchCopyAllHeader), MenuItemType::Display);
+        collectFromMenuItem(menuitemdisplaystr(PurchCopyJournalHeader), MenuItemType::Display);
+        collectFromMenuItem(menuitemdisplaystr(PurchCopyAllLines), MenuItemType::Display);
+        collectFromMenuItem(menuitemdisplaystr(PurchCopyJournalLines), MenuItemType::Display);
+        // Display уже выше; Action по имени-строке (если вдруг другой тип)
+        collectFromMenuItem("PurchCopyAllHeader", MenuItemType::Action);
+        collectFromMenuItem("PurchCopyJournalHeader", MenuItemType::Action);
+
+        listTxt = '';
+        it = new SetIterator(idSet);
+        it.begin();
+        while (it.more())
+        {
+            listTxt += int2str(it.value()) + '\r\n';
+            it.next();
+        }
+        System.IO.File::WriteAllText(scanListFile, listTxt);
+        info(strFmt("CUS DFT/ListPage: форм %1 из %2 CUS, unique NormalImage %3 → %4",
+            matchedForms, formCount, idSet.elements(), scanListFile));
+    }
+
+    CodeAccessPermission::revertAssert();
+
+    if (exportMode == 0)
+    {
+        for (i = 1; i <= #MaxNumOfResources; i++)
+        {
+            if (Image::validResource(i))
+            {
+                noOfRes++;
+                a[noOfRes] = i;
+            }
+        }
+    }
+    else
+    {
+        it = new SetIterator(idSet);
+        it.begin();
+        while (it.more())
+        {
+            id = it.value();
+            if (Image::validResource(id))
+            {
+                noOfRes++;
+                a[noOfRes] = id;
+            }
+            it.next();
+        }
+    }
+
+    if (!noOfRes)
+    {
+        throw error("Нет ресурсов для выгрузки");
+    }
+
+    info(strFmt("К выгрузке: %1 → %2", noOfRes, outDir));
+
+    permission = new FileIOPermission(outDir, 'w');
+    permission.assert();
+
+    for (i = 1; i <= noOfRes; i++)
+    {
+        id = a[i];
+        image = new Image();
+        image.loadResource(id);
+        // 4 = PNG
+        image.saveImage(strFmt(@"%1\%2.png", outDir, id), 4);
+    }
+
+    CodeAccessPermission::revertAssert();
+
+    info(strFmt("Готово: %1 png", noOfRes));
+}
